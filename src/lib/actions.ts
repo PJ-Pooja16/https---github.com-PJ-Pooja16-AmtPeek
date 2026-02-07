@@ -1,0 +1,69 @@
+'use server';
+
+import { z } from 'zod';
+import { addExpense } from './data';
+import { revalidatePath } from 'next/cache';
+
+const expenseSchema = z.object({
+  description: z.string().min(1, 'Description is required.'),
+  totalAmount: z.coerce.number().gt(0, 'Amount must be greater than 0.'),
+  category: z.enum(['food', 'transport', 'entertainment', 'other']),
+  paidById: z.string(),
+  date: z.string(),
+  splitType: z.enum(['equal', 'custom']),
+  participants: z.array(z.string()).min(1, 'At least one participant is required.'),
+  customSplits: z.record(z.coerce.number()).optional(),
+});
+
+export async function createExpenseAction(data: FormData) {
+  const parsed = expenseSchema.safeParse({
+    description: data.get('description'),
+    totalAmount: data.get('totalAmount'),
+    category: data.get('category'),
+    paidById: data.get('paidById'),
+    date: new Date(data.get('date') as string).toISOString(),
+    splitType: data.get('splitType'),
+    participants: data.getAll('participants'),
+    customSplits: JSON.parse(data.get('customSplits') as string || '{}'),
+  });
+
+  if (!parsed.success) {
+    return { error: parsed.error.flatten().fieldErrors };
+  }
+
+  const { description, totalAmount, category, paidById, date, splitType, participants, customSplits } = parsed.data;
+
+  const allParticipantIds = participants.includes(paidById) ? [...participants] : [...participants, paidById];
+  const uniqueParticipantIds = [...new Set(allParticipantIds)];
+
+  let expenseParticipants: { personId: string; share: number }[] = [];
+
+  if (splitType === 'equal') {
+    const share = totalAmount / uniqueParticipantIds.length;
+    expenseParticipants = uniqueParticipantIds.map(id => ({ personId: id, share }));
+  } else {
+    if(!customSplits) {
+        return { error: { customSplits: ['Custom splits are required.'] } };
+    }
+    const totalCustomSplit = Object.values(customSplits).reduce((sum, amount) => sum + amount, 0);
+    if (Math.abs(totalCustomSplit - totalAmount) > 0.01) {
+      return { error: { customSplits: [`Custom splits must sum up to ${totalAmount}. Current sum: ${totalCustomSplit}`] } };
+    }
+    expenseParticipants = Object.entries(customSplits).map(([personId, share]) => ({ personId, share }));
+  }
+
+  addExpense({
+    description,
+    totalAmount,
+    category,
+    paidById,
+    date,
+    splitType,
+    participants: expenseParticipants,
+  });
+
+  revalidatePath('/');
+  revalidatePath('/person/[personId]');
+  
+  return { success: true };
+}

@@ -1,0 +1,275 @@
+'use client';
+
+import { useState, useTransition } from 'react';
+import { useForm } from 'react-hook-form';
+import { zodResolver } from '@hookform/resolvers/zod';
+import { z } from 'zod';
+import { createExpenseAction } from '@/lib/actions';
+import { useToast } from '@/hooks/use-toast';
+import { useRouter } from 'next/navigation';
+
+import { Button } from '@/components/ui/button';
+import { Card, CardContent, CardHeader, CardTitle, CardFooter, CardDescription } from '@/components/ui/card';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
+import { Checkbox } from '@/components/ui/checkbox';
+import { Textarea } from '@/components/ui/textarea';
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
+import { CalendarIcon } from 'lucide-react';
+import { Calendar } from '@/components/ui/calendar';
+import { format } from 'date-fns';
+import { cn } from '@/lib/utils';
+import { allUsers, mainUser, people } from '@/lib/data';
+import { formatCurrency } from '@/lib/utils';
+
+const formSchema = z.object({
+  description: z.string().min(1, 'Description is required.'),
+  totalAmount: z.coerce.number().positive('Amount must be positive.'),
+  category: z.enum(['food', 'transport', 'entertainment', 'other']),
+  paidById: z.string().min(1, 'Payer is required.'),
+  date: z.date(),
+  splitType: z.enum(['equal', 'custom']),
+  participants: z.array(z.string()).min(1, 'Select at least one participant.'),
+});
+
+type FormValues = z.infer<typeof formSchema>;
+
+export function AddExpenseForm() {
+  const [splitType, setSplitType] = useState<'equal' | 'custom'>('equal');
+  const [participants, setParticipants] = useState<string[]>([]);
+  const [customSplits, setCustomSplits] = useState<Record<string, number>>({});
+  const { toast } = useToast();
+  const router = useRouter();
+  const [isPending, startTransition] = useTransition();
+
+  const form = useForm<FormValues>({
+    resolver: zodResolver(formSchema),
+    defaultValues: {
+      description: '',
+      totalAmount: 0,
+      category: 'other',
+      paidById: 'me',
+      date: new Date(),
+      splitType: 'equal',
+      participants: [],
+    },
+  });
+
+  const totalAmount = form.watch('totalAmount');
+
+  const handleParticipantChange = (personId: string) => {
+    const newParticipants = participants.includes(personId)
+      ? participants.filter(p => p !== personId)
+      : [...participants, personId];
+    setParticipants(newParticipants);
+    form.setValue('participants', newParticipants);
+    updateSplits(newParticipants, splitType, totalAmount);
+  };
+  
+  const handleSplitTypeChange = (type: 'equal' | 'custom') => {
+    setSplitType(type);
+    form.setValue('splitType', type);
+    updateSplits(participants, type, totalAmount);
+  }
+
+  const updateSplits = (currentParticipants: string[], type: 'equal' | 'custom', amount: number) => {
+    if (type === 'equal') {
+      const share = currentParticipants.length > 0 ? amount / currentParticipants.length : 0;
+      const newSplits: Record<string, number> = {};
+      currentParticipants.forEach(p => {
+        newSplits[p] = share;
+      });
+      setCustomSplits(newSplits);
+    } else {
+      const newSplits: Record<string, number> = {};
+       currentParticipants.forEach(p => {
+        newSplits[p] = customSplits[p] || 0;
+      });
+      setCustomSplits(newSplits);
+    }
+  }
+
+  const handleCustomSplitChange = (personId: string, value: string) => {
+    const newSplits = { ...customSplits, [personId]: parseFloat(value) || 0 };
+    setCustomSplits(newSplits);
+  };
+
+  const currentCustomTotal = Object.values(customSplits).reduce((sum, val) => sum + val, 0);
+  const isCustomSplitValid = Math.abs(currentCustomTotal - totalAmount) < 0.01;
+
+  const onSubmit = () => {
+    startTransition(async () => {
+      const values = form.getValues();
+      const formData = new FormData();
+      formData.append('description', values.description);
+      formData.append('totalAmount', values.totalAmount.toString());
+      formData.append('category', values.category);
+      formData.append('paidById', values.paidById);
+      formData.append('date', values.date.toISOString());
+      formData.append('splitType', splitType);
+      values.participants.forEach(p => formData.append('participants', p));
+      
+      if(splitType === 'custom') {
+        formData.append('customSplits', JSON.stringify(customSplits));
+      }
+
+      const result = await createExpenseAction(formData);
+
+      if (result.success) {
+        toast({ title: 'Success', description: 'Expense added successfully.' });
+        router.push('/');
+      } else {
+        let errorMessage = 'An error occurred.';
+        if(result.error?.customSplits) {
+          errorMessage = result.error.customSplits[0];
+        } else if (result.error) {
+            const firstErrorField = Object.keys(result.error)[0] as keyof typeof result.error;
+            errorMessage = result.error[firstErrorField]?.[0] || 'Please check your inputs.';
+        }
+        toast({ variant: 'destructive', title: 'Error', description: errorMessage });
+      }
+    });
+  };
+
+  return (
+    <form action={onSubmit}>
+      <Card>
+        <CardHeader>
+          <CardTitle>New Expense Details</CardTitle>
+          <CardDescription>Enter the details of your shared expense.</CardDescription>
+        </CardHeader>
+        <CardContent className="grid gap-6">
+          <div className="grid md:grid-cols-2 gap-4">
+            <div className="grid gap-2">
+              <Label htmlFor="description">Description</Label>
+              <Input id="description" {...form.register('description')} />
+              {form.formState.errors.description && <p className="text-sm text-destructive">{form.formState.errors.description.message}</p>}
+            </div>
+            <div className="grid gap-2">
+              <Label htmlFor="totalAmount">Total Amount</Label>
+              <Input id="totalAmount" type="number" step="0.01" {...form.register('totalAmount')} onBlur={(e) => updateSplits(participants, splitType, parseFloat(e.target.value) || 0)} />
+              {form.formState.errors.totalAmount && <p className="text-sm text-destructive">{form.formState.errors.totalAmount.message}</p>}
+            </div>
+          </div>
+
+          <div className="grid md:grid-cols-3 gap-4">
+             <div className="grid gap-2">
+              <Label htmlFor="date">Date</Label>
+              <Popover>
+                <PopoverTrigger asChild>
+                  <Button
+                    variant={"outline"}
+                    className={cn(
+                      "justify-start text-left font-normal",
+                      !form.watch('date') && "text-muted-foreground"
+                    )}
+                  >
+                    <CalendarIcon className="mr-2 h-4 w-4" />
+                    {form.watch('date') ? format(form.watch('date'), "PPP") : <span>Pick a date</span>}
+                  </Button>
+                </PopoverTrigger>
+                <PopoverContent className="w-auto p-0">
+                  <Calendar
+                    mode="single"
+                    selected={form.watch('date')}
+                    onSelect={(date) => date && form.setValue('date', date)}
+                    initialFocus
+                  />
+                </PopoverContent>
+              </Popover>
+            </div>
+            <div className="grid gap-2">
+                <Label htmlFor="category">Category</Label>
+                <Select onValueChange={(value) => form.setValue('category', value as FormValues['category'])} defaultValue={form.getValues('category')}>
+                    <SelectTrigger><SelectValue placeholder="Select a category" /></SelectTrigger>
+                    <SelectContent>
+                        <SelectItem value="food">Food</SelectItem>
+                        <SelectItem value="transport">Transport</SelectItem>
+                        <SelectItem value="entertainment">Entertainment</SelectItem>
+                        <SelectItem value="other">Other</SelectItem>
+                    </SelectContent>
+                </Select>
+            </div>
+            <div className="grid gap-2">
+                <Label htmlFor="paidById">Paid By</Label>
+                <Select onValueChange={(value) => form.setValue('paidById', value)} defaultValue={form.getValues('paidById')}>
+                    <SelectTrigger><SelectValue placeholder="Who paid?" /></SelectTrigger>
+                    <SelectContent>
+                        {allUsers.map(p => <SelectItem key={p.id} value={p.id}>{p.name}</SelectItem>)}
+                    </SelectContent>
+                </Select>
+            </div>
+          </div>
+          
+          <div className="grid md:grid-cols-2 gap-8">
+            <div className="grid gap-2">
+              <Label>Participants</Label>
+              <div className="grid gap-2">
+                {allUsers.map(p => (
+                  <div key={p.id} className="flex items-center space-x-2">
+                    <Checkbox id={`participant-${p.id}`} onCheckedChange={() => handleParticipantChange(p.id)} />
+                    <label htmlFor={`participant-${p.id}`} className="text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70">
+                      {p.name}
+                    </label>
+                  </div>
+                ))}
+              </div>
+            </div>
+            <div className="grid gap-4">
+              <div className="grid gap-2">
+                  <Label>Split type</Label>
+                  <RadioGroup defaultValue="equal" onValueChange={handleSplitTypeChange} className="flex gap-4">
+                      <div className="flex items-center space-x-2">
+                          <RadioGroupItem value="equal" id="equal" />
+                          <Label htmlFor="equal">Equal</Label>
+                      </div>
+                      <div className="flex items-center space-x-2">
+                          <RadioGroupItem value="custom" id="custom" />
+                          <Label htmlFor="custom">Custom</Label>
+                      </div>
+                  </RadioGroup>
+              </div>
+
+              {participants.length > 0 && (
+                <div className='grid gap-2'>
+                    <Label>Split Details</Label>
+                    <div className="grid gap-2">
+                    {participants.map(pId => {
+                        const person = allUsers.find(p => p.id === pId);
+                        if (!person) return null;
+                        return (
+                        <div key={pId} className="flex items-center justify-between gap-2">
+                            <span>{person.name}</span>
+                            <Input 
+                                type="number" 
+                                step="0.01" 
+                                className="w-28"
+                                value={customSplits[pId]?.toFixed(2) || '0.00'}
+                                onChange={(e) => handleCustomSplitChange(pId, e.target.value)}
+                                readOnly={splitType === 'equal'}
+                            />
+                        </div>
+                        );
+                    })}
+                    </div>
+                    {splitType === 'custom' && (
+                        <div className={cn("text-sm mt-2", isCustomSplitValid ? "text-muted-foreground" : "text-destructive")}>
+                            Total: {formatCurrency(currentCustomTotal)} / {formatCurrency(totalAmount)}
+                        </div>
+                    )}
+                </div>
+              )}
+            </div>
+          </div>
+        </CardContent>
+        <CardFooter>
+          <Button type="submit" disabled={isPending || (splitType === 'custom' && !isCustomSplitValid)}>
+            {isPending ? 'Adding...' : 'Add Expense'}
+          </Button>
+        </CardFooter>
+      </Card>
+    </form>
+  );
+}
