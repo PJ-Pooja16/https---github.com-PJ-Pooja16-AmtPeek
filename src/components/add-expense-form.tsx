@@ -20,10 +20,17 @@ import { CalendarIcon, UserPlus } from 'lucide-react';
 import { Calendar } from '@/components/ui/calendar';
 import { format } from 'date-fns';
 import { cn } from '@/lib/utils';
-import { allUsers, mainUser, people, addPerson } from '@/lib/data';
+import { allUsers, addPerson } from '@/lib/data';
 import { formatCurrency } from '@/lib/utils';
 import { Badge } from './ui/badge';
 import { Separator } from './ui/separator';
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 
 const formSchema = z.object({
   description: z.string().min(1, 'Description is required.'),
@@ -42,6 +49,7 @@ export function AddExpenseForm() {
   const [participants, setParticipants] = useState<string[]>([]);
   const [customSplits, setCustomSplits] = useState<Record<string, number>>({});
   const [newFriendName, setNewFriendName] = useState('');
+  const [isAddFriendDialogOpen, setAddFriendDialogOpen] = useState(false);
   const [_, forceUpdate] = useReducer((x) => x + 1, 0);
 
   const { toast } = useToast();
@@ -62,6 +70,7 @@ export function AddExpenseForm() {
   });
 
   const totalAmount = form.watch('totalAmount');
+  const paidById = form.watch('paidById');
 
   const handleParticipantChange = (personId: string) => {
     const newParticipants = participants.includes(personId)
@@ -105,6 +114,7 @@ export function AddExpenseForm() {
       addPerson({ name: newFriendName.trim() });
       setNewFriendName('');
       forceUpdate(); // Force re-render to show the new person in the list
+      setAddFriendDialogOpen(false);
     }
   };
 
@@ -156,10 +166,23 @@ export function AddExpenseForm() {
           <div className="grid md:grid-cols-2 gap-4">
              <div className="grid gap-2">
                 <Label htmlFor="paidById">Paid By</Label>
-                <Select onValueChange={(value) => form.setValue('paidById', value)} defaultValue={form.getValues('paidById')}>
+                <Select onValueChange={(value) => {
+                  if (value === '--add-new--') {
+                    setAddFriendDialogOpen(true);
+                  } else {
+                    form.setValue('paidById', value);
+                  }
+                }} value={paidById}>
                     <SelectTrigger><SelectValue placeholder="Who paid?" /></SelectTrigger>
                     <SelectContent>
                         {allUsers.map(p => <SelectItem key={p.id} value={p.id}>{p.name}</SelectItem>)}
+                        <SelectSeparator />
+                        <SelectItem value="--add-new--" className="text-primary focus:text-primary">
+                          <div className="flex items-center">
+                              <UserPlus className="mr-2 h-4 w-4" />
+                              <span>Add new friend...</span>
+                          </div>
+                        </SelectItem>
                     </SelectContent>
                 </Select>
             </div>
@@ -232,18 +255,9 @@ export function AddExpenseForm() {
 
               <Separator />
 
-              <div className="grid gap-2">
-                <Label>Add a new friend</Label>
-                <div className="flex gap-2">
-                  <Input 
-                    placeholder="Friend's Name" 
-                    value={newFriendName} 
-                    onChange={(e) => setNewFriendName(e.target.value)}
-                    onKeyDown={(e) => { if (e.key === 'Enter') handleAddFriend() }}
-                  />
-                  <Button type="button" onClick={handleAddFriend}><UserPlus className="h-4 w-4 mr-2" /> Add</Button>
-                </div>
-              </div>
+              <Button type="button" variant="outline" onClick={() => setAddFriendDialogOpen(true)}>
+                  <UserPlus className="mr-2 h-4 w-4" /> Add New Friend
+              </Button>
             </div>
             <div className="grid gap-4">
               <div className="grid gap-2">
@@ -298,6 +312,25 @@ export function AddExpenseForm() {
           </Button>
         </CardFooter>
       </Card>
+      <Dialog open={isAddFriendDialogOpen} onOpenChange={setAddFriendDialogOpen}>
+        <DialogContent>
+            <DialogHeader>
+                <DialogTitle>Add a new friend</DialogTitle>
+                <DialogDescription>
+                    Enter the name of the new person you want to add. They will be available as a payer and participant.
+                </DialogDescription>
+            </DialogHeader>
+            <div className="flex items-center gap-2 py-4">
+                <Input 
+                    placeholder="Friend's Name" 
+                    value={newFriendName} 
+                    onChange={(e) => setNewFriendName(e.target.value)}
+                    onKeyDown={(e) => { if (e.key === 'Enter') handleAddFriend() }}
+                />
+                <Button type="button" onClick={handleAddFriend}>Add</Button>
+            </div>
+        </DialogContent>
+      </Dialog>
     </form>
   );
 }
