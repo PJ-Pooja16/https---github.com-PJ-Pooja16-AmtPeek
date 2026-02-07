@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useTransition } from 'react';
+import { useState, useTransition, useReducer } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
@@ -15,15 +15,15 @@ import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import { Checkbox } from '@/components/ui/checkbox';
-import { Textarea } from '@/components/ui/textarea';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
-import { CalendarIcon } from 'lucide-react';
+import { CalendarIcon, UserPlus } from 'lucide-react';
 import { Calendar } from '@/components/ui/calendar';
 import { format } from 'date-fns';
 import { cn } from '@/lib/utils';
-import { allUsers, mainUser, people } from '@/lib/data';
+import { allUsers, mainUser, people, addPerson } from '@/lib/data';
 import { formatCurrency } from '@/lib/utils';
 import { Badge } from './ui/badge';
+import { Separator } from './ui/separator';
 
 const formSchema = z.object({
   description: z.string().min(1, 'Description is required.'),
@@ -41,6 +41,9 @@ export function AddExpenseForm() {
   const [splitType, setSplitType] = useState<'equal' | 'custom'>('equal');
   const [participants, setParticipants] = useState<string[]>([]);
   const [customSplits, setCustomSplits] = useState<Record<string, number>>({});
+  const [newFriendName, setNewFriendName] = useState('');
+  const [_, forceUpdate] = useReducer((x) => x + 1, 0);
+
   const { toast } = useToast();
   const router = useRouter();
   const [isPending, startTransition] = useTransition();
@@ -97,6 +100,14 @@ export function AddExpenseForm() {
     setCustomSplits(newSplits);
   };
 
+  const handleAddFriend = () => {
+    if (newFriendName.trim()) {
+      addPerson({ name: newFriendName.trim() });
+      setNewFriendName('');
+      forceUpdate(); // Force re-render to show the new person in the list
+    }
+  };
+
   const currentCustomTotal = Object.values(customSplits).reduce((sum, val) => sum + val, 0);
   const isCustomSplitValid = Math.abs(currentCustomTotal - totalAmount) < 0.01;
 
@@ -143,10 +154,14 @@ export function AddExpenseForm() {
         </CardHeader>
         <CardContent className="grid gap-6">
           <div className="grid md:grid-cols-2 gap-4">
-            <div className="grid gap-2">
-              <Label htmlFor="description">Description</Label>
-              <Input id="description" {...form.register('description')} placeholder="e.g. Dinner, Movie tickets" />
-              {form.formState.errors.description && <p className="text-sm text-destructive">{form.formState.errors.description.message}</p>}
+             <div className="grid gap-2">
+                <Label htmlFor="paidById">Paid By</Label>
+                <Select onValueChange={(value) => form.setValue('paidById', value)} defaultValue={form.getValues('paidById')}>
+                    <SelectTrigger><SelectValue placeholder="Who paid?" /></SelectTrigger>
+                    <SelectContent>
+                        {allUsers.map(p => <SelectItem key={p.id} value={p.id}>{p.name}</SelectItem>)}
+                    </SelectContent>
+                </Select>
             </div>
             <div className="grid gap-2">
               <Label htmlFor="totalAmount">Total Amount</Label>
@@ -155,8 +170,19 @@ export function AddExpenseForm() {
             </div>
           </div>
 
-          <div className="grid md:grid-cols-3 gap-4">
+          <div className="grid gap-2">
+            <Label htmlFor="description">For what?</Label>
+            <Input id="description" {...form.register('description')} placeholder="e.g. Dinner, Movie tickets" />
+            {form.formState.errors.description && <p className="text-sm text-destructive">{form.formState.errors.description.message}</p>}
+          </div>
+
+          <div className="grid md:grid-cols-2 gap-4">
              <div className="grid gap-2">
+                <Label htmlFor="category">Category</Label>
+                <Input id="category" {...form.register('category')} placeholder="e.g. Food, Transport" />
+                {form.formState.errors.category && <p className="text-sm text-destructive">{form.formState.errors.category.message}</p>}
+            </div>
+            <div className="grid gap-2">
               <Label htmlFor="date">Date</Label>
               <Popover>
                 <PopoverTrigger asChild>
@@ -181,39 +207,42 @@ export function AddExpenseForm() {
                 </PopoverContent>
               </Popover>
             </div>
-            <div className="grid gap-2">
-                <Label htmlFor="category">Category</Label>
-                <Input id="category" {...form.register('category')} placeholder="e.g. Food, Transport" />
-                {form.formState.errors.category && <p className="text-sm text-destructive">{form.formState.errors.category.message}</p>}
-            </div>
-            <div className="grid gap-2">
-                <Label htmlFor="paidById">Paid By</Label>
-                <Select onValueChange={(value) => form.setValue('paidById', value)} defaultValue={form.getValues('paidById')}>
-                    <SelectTrigger><SelectValue placeholder="Who paid?" /></SelectTrigger>
-                    <SelectContent>
-                        {allUsers.map(p => <SelectItem key={p.id} value={p.id}>{p.name}</SelectItem>)}
-                    </SelectContent>
-                </Select>
-            </div>
           </div>
           
           <div className="grid md:grid-cols-2 gap-8">
-            <div className="grid gap-2">
-              <div className="flex items-center gap-2">
-                <Label>Participants</Label>
-                {participants.length > 0 && (
-                  <Badge variant="secondary">{participants.length} selected</Badge>
-                )}
-              </div>
+            <div className="grid gap-4">
               <div className="grid gap-2">
-                {allUsers.map(p => (
-                  <div key={p.id} className="flex items-center space-x-2">
-                    <Checkbox id={`participant-${p.id}`} onCheckedChange={() => handleParticipantChange(p.id)} checked={participants.includes(p.id)} />
-                    <label htmlFor={`participant-${p.id}`} className="text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70">
-                      {p.name}
-                    </label>
-                  </div>
-                ))}
+                <div className="flex items-center gap-2">
+                  <Label>Participants</Label>
+                  {participants.length > 0 && (
+                    <Badge variant="secondary">{participants.length} selected</Badge>
+                  )}
+                </div>
+                <div className="grid gap-2">
+                  {allUsers.map(p => (
+                    <div key={p.id} className="flex items-center space-x-2">
+                      <Checkbox id={`participant-${p.id}`} onCheckedChange={() => handleParticipantChange(p.id)} checked={participants.includes(p.id)} />
+                      <label htmlFor={`participant-${p.id}`} className="text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70">
+                        {p.name}
+                      </label>
+                    </div>
+                  ))}
+                </div>
+              </div>
+
+              <Separator />
+
+              <div className="grid gap-2">
+                <Label>Add a new friend</Label>
+                <div className="flex gap-2">
+                  <Input 
+                    placeholder="Friend's Name" 
+                    value={newFriendName} 
+                    onChange={(e) => setNewFriendName(e.target.value)}
+                    onKeyDown={(e) => { if (e.key === 'Enter') handleAddFriend() }}
+                  />
+                  <Button type="button" onClick={handleAddFriend}><UserPlus className="h-4 w-4 mr-2" /> Add</Button>
+                </div>
               </div>
             </div>
             <div className="grid gap-4">

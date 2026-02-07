@@ -7,12 +7,10 @@ import {
   CardTitle,
   CardFooter
 } from '@/components/ui/card';
-import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
 import { Scale, TrendingUp, TrendingDown } from 'lucide-react';
 import { calculateBalances } from '@/lib/utils';
 import { formatCurrency } from '@/lib/utils';
-import { PlaceHolderImages } from '@/lib/placeholder-images';
 import { expenses } from '@/lib/data';
 import type { ExpenseCategory } from '@/lib/types';
 import { ExpenseChart } from '@/components/expense-chart';
@@ -90,16 +88,11 @@ export default function Home() {
         <h2 className="text-xl font-semibold mb-4">Individual Balances</h2>
         <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
           {balances.map(({ person, amount }) => {
-            const avatar = PlaceHolderImages.find(img => img.id === person.avatarId);
             const isPositive = amount > 0;
             const isNegative = amount < 0;
             return (
               <Card key={person.id}>
-                <CardHeader className="flex flex-row items-center gap-4 space-y-0 pb-2">
-                  <Avatar>
-                    {avatar && <AvatarImage src={avatar.imageUrl} alt={person.name} />}
-                    <AvatarFallback>{person.name.charAt(0)}</AvatarFallback>
-                  </Avatar>
+                <CardHeader className="pb-2">
                   <div className="grid gap-1">
                     <CardTitle>{person.name}</CardTitle>
                     <CardDescription>

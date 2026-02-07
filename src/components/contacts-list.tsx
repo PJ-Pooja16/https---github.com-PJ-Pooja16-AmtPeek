@@ -3,15 +3,12 @@
 import { useState } from 'react';
 import { 
   people as initialPeople, 
-  addPerson as savePerson, 
   addAlias as saveAlias,
   updatePersonName as savePersonName,
   deleteAlias as removeAlias,
   deletePerson as removePerson,
 } from "@/lib/data";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription, CardFooter } from "@/components/ui/card";
-import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
-import { PlaceHolderImages } from "@/lib/placeholder-images";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -28,52 +25,18 @@ import {
   AlertDialogTitle,
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
-import type { Person } from "@/lib/types";
+import type { Person, Balance } from "@/lib/types";
+import { calculateBalances, formatCurrency } from '@/lib/utils';
+import Link from 'next/link';
 
-function AddFriendCard({ onFriendAdded }: { onFriendAdded: (newFriend: Person) => void }) {
-  const [name, setName] = useState('');
-
-  const handleAddFriend = () => {
-    if (name.trim()) {
-      const newFriend = savePerson({ name });
-      onFriendAdded(newFriend);
-      setName('');
-    }
-  };
-
-  return (
-    <Card>
-      <CardHeader>
-        <CardTitle>Add a Friend</CardTitle>
-        <CardDescription>Add a new person to track expenses with.</CardDescription>
-      </CardHeader>
-      <CardContent className="grid gap-4">
-        <div className="grid gap-2">
-          <Label htmlFor="friend-name">Friend's Name</Label>
-          <Input 
-            id="friend-name" 
-            placeholder="e.g., Priya" 
-            value={name} 
-            onChange={(e) => setName(e.target.value)}
-            onKeyDown={(e) => { if (e.key === 'Enter') handleAddFriend() }}
-          />
-        </div>
-        <Button onClick={handleAddFriend}>Add Friend</Button>
-      </CardContent>
-    </Card>
-  )
-}
 
 export function ContactsList() {
   const [people, setPeople] = useState(initialPeople);
   const [newAliases, setNewAliases] = useState<Record<string, string>>({});
-
   const [editingNameId, setEditingNameId] = useState<string | null>(null);
   const [tempName, setTempName] = useState('');
 
-  const handleFriendAdded = (newFriend: Person) => {
-    setPeople(currentPeople => [...currentPeople, newFriend]);
-  }
+  const balances = calculateBalances();
 
   const handleAliasInputChange = (personId: string, value: string) => {
     setNewAliases(prev => ({ ...prev, [personId]: value }));
@@ -103,11 +66,13 @@ export function ContactsList() {
 
   const handleRename = (person: Person) => {
     if (editingNameId === person.id) {
-        const updatedPerson = savePersonName(person.id, tempName);
-        if (updatedPerson) {
-            setPeople(currentPeople =>
-                currentPeople.map(p => p.id === person.id ? updatedPerson : p)
-            );
+        if (tempName.trim()) {
+            const updatedPerson = savePersonName(person.id, tempName);
+            if (updatedPerson) {
+                setPeople(currentPeople =>
+                    currentPeople.map(p => p.id === person.id ? updatedPerson : p)
+                );
+            }
         }
         setEditingNameId(null);
         setTempName('');
@@ -124,35 +89,33 @@ export function ContactsList() {
 
   return (
     <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
-      <AddFriendCard onFriendAdded={handleFriendAdded} />
       {people.map(person => {
-        const avatar = PlaceHolderImages.find(img => img.id === person.avatarId);
+        const balance = balances.find(b => b.person.id === person.id)?.amount || 0;
+        const isPositive = balance > 0;
+        const isNegative = balance < 0;
+
         return (
           <Card key={person.id}>
             <CardHeader>
                 <div className="flex items-start justify-between">
-                    <div className="flex items-center gap-4">
-                        <Avatar className="h-12 w-12">
-                        {avatar && <AvatarImage src={avatar.imageUrl} alt={person.name} />}
-                        <AvatarFallback>{person.name.charAt(0)}</AvatarFallback>
-                        </Avatar>
-                        <div className="grid gap-1">
-                            {editingNameId === person.id ? (
-                                <div className="flex items-center gap-2">
-                                <Input value={tempName} onChange={(e) => setTempName(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') handleRename(person) }} />
-                                <Button size="icon" onClick={() => handleRename(person)}><Check className="h-4 w-4" /></Button>
-                                <Button size="icon" variant="ghost" onClick={() => setEditingNameId(null)}><X className="h-4 w-4" /></Button>
-                                </div>
-                            ) : (
-                                <div className="flex items-center gap-2">
-                                <CardTitle>{person.name}</CardTitle>
-                                <Button size="icon" variant="ghost" onClick={() => handleRename(person)}>
-                                    <Pencil className="h-4 w-4" />
-                                </Button>
-                                </div>
-                            )}
-                            <CardDescription>Friend Profile</CardDescription>
-                        </div>
+                    <div className="grid gap-1">
+                        {editingNameId === person.id ? (
+                            <div className="flex items-center gap-2">
+                            <Input value={tempName} onChange={(e) => setTempName(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') handleRename(person) }} />
+                            <Button size="icon" onClick={() => handleRename(person)}><Check className="h-4 w-4" /></Button>
+                            <Button size="icon" variant="ghost" onClick={() => setEditingNameId(null)}><X className="h-4 w-4" /></Button>
+                            </div>
+                        ) : (
+                            <div className="flex items-center gap-2">
+                            <CardTitle>{person.name}</CardTitle>
+                            <Button size="icon" variant="ghost" onClick={() => handleRename(person)}>
+                                <Pencil className="h-4 w-4" />
+                            </Button>
+                            </div>
+                        )}
+                        <CardDescription>
+                            {balance === 0 ? "Settled up" : isPositive ? `You get back ${formatCurrency(balance)}` : `You give ${formatCurrency(Math.abs(balance))}`}
+                        </CardDescription>
                     </div>
                     <AlertDialog>
                         <AlertDialogTrigger asChild>
@@ -206,6 +169,11 @@ export function ContactsList() {
                     </p>
                 </div>
             </CardContent>
+            <CardFooter>
+              <Button asChild variant="outline" size="sm" className="w-full">
+                <Link href={`/person/${person.id}`}>View History</Link>
+              </Button>
+            </CardFooter>
           </Card>
         );
       })}

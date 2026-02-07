@@ -1,8 +1,6 @@
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { allUsers, expenses } from "@/lib/data";
-import { PlaceHolderImages } from "@/lib/placeholder-images";
 import type { Expense, Person } from "@/lib/types";
 import { formatCurrency } from "@/lib/utils";
 import { format } from 'date-fns';
@@ -16,8 +14,6 @@ export function PersonProfileDetails({ personId }: { personId: string }) {
     return <p>Person not found.</p>;
   }
   
-  const avatar = PlaceHolderImages.find(img => img.id === person.avatarId);
-
   const relevantExpenses = expenses.filter(e => 
     e.participants.some(p => p.personId === person.id) &&
     e.participants.some(p => p.personId === mainUser.id)
@@ -41,11 +37,7 @@ export function PersonProfileDetails({ personId }: { personId: string }) {
   return (
     <div className="grid gap-6">
       <Card>
-        <CardHeader className="flex flex-row items-center gap-4">
-          <Avatar className="h-16 w-16">
-            {avatar && <AvatarImage src={avatar.imageUrl} alt={person.name} />}
-            <AvatarFallback>{person.name.charAt(0)}</AvatarFallback>
-          </Avatar>
+        <CardHeader>
           <div>
             <CardTitle className="text-2xl">{person.name}</CardTitle>
             <CardDescription>

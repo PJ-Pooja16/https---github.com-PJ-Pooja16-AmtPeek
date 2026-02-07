@@ -9,15 +9,12 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
-import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { mainUser } from '@/lib/data';
-import { PlaceHolderImages } from '@/lib/placeholder-images';
 import Link from 'next/link';
-import { PlusCircle } from 'lucide-react';
+import { PlusCircle, User } from 'lucide-react';
 
 export function AppHeader() {
   const pathname = usePathname();
-  const userAvatar = PlaceHolderImages.find(img => img.id === mainUser.avatarId);
 
   const getTitle = () => {
     if (pathname === '/') return 'Dashboard';
@@ -40,14 +37,11 @@ export function AppHeader() {
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
             <Button variant="outline" size="icon" className="overflow-hidden rounded-full">
-              <Avatar>
-                {userAvatar && <AvatarImage src={userAvatar.imageUrl} alt={mainUser.name} />}
-                <AvatarFallback>{mainUser.name.charAt(0)}</AvatarFallback>
-              </Avatar>
+              <User className="h-5 w-5" />
             </Button>
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end">
-            <DropdownMenuLabel>My Account</DropdownMenuLabel>
+            <DropdownMenuLabel>{mainUser.name}</DropdownMenuLabel>
             <DropdownMenuSeparator />
             <DropdownMenuItem>Settings</DropdownMenuItem>
             <DropdownMenuItem>Support</DropdownMenuItem>
