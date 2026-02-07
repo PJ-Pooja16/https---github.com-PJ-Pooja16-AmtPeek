@@ -173,7 +173,7 @@ export function AddExpenseForm() {
                     form.setValue('paidById', value);
                   }
                 }} value={paidById}>
-                    <SelectTrigger><SelectValue placeholder="Who paid?" /></SelectValue>
+                    <SelectTrigger><SelectValue placeholder="Who paid?" /></SelectTrigger>
                     <SelectContent>
                         {allUsers.map(p => <SelectItem key={p.id} value={p.id}>{p.name}</SelectItem>)}
                         <SelectSeparator />
