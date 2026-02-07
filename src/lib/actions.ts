@@ -1,7 +1,7 @@
 'use server';
 
 import { z } from 'zod';
-import { addExpense } from './data';
+import { addExpense, addPerson } from './data';
 import { revalidatePath } from 'next/cache';
 
 const expenseSchema = z.object({
@@ -28,7 +28,7 @@ export async function createExpenseAction(data: FormData) {
   });
 
   if (!parsed.success) {
-    return { error: parsed.error.flatten().fieldErrors };
+    return { success: false, error: parsed.error.flatten().fieldErrors };
   }
 
   const { description, totalAmount, category, paidById, date, splitType, participants, customSplits } = parsed.data;
@@ -42,11 +42,11 @@ export async function createExpenseAction(data: FormData) {
     expenseParticipants = uniqueParticipantIds.map(id => ({ personId: id, share }));
   } else {
     if(!customSplits) {
-        return { error: { customSplits: ['Custom splits are required.'] } };
+        return { success: false, error: { customSplits: ['Custom splits are required.'] } };
     }
     const totalCustomSplit = Object.values(customSplits).reduce((sum, amount) => sum + amount, 0);
     if (Math.abs(totalCustomSplit - totalAmount) > 0.01) {
-      return { error: { customSplits: [`Custom splits must sum up to ${totalAmount}. Current sum: ${totalCustomSplit}`] } };
+      return { success: false, error: { customSplits: [`Custom splits must sum up to ${totalAmount}. Current sum: ${totalCustomSplit}`] } };
     }
     expenseParticipants = Object.entries(customSplits).map(([personId, share]) => ({ personId, share }));
   }
@@ -62,7 +62,22 @@ export async function createExpenseAction(data: FormData) {
   });
 
   revalidatePath('/');
-  revalidatePath('/person/[personId]');
+  revalidatePath('/person', 'layout');
   
+  return { success: true };
+}
+
+export async function addPersonAction(name: string) {
+  if (!name || !name.trim()) {
+    return { success: false, error: 'Name cannot be empty.' };
+  }
+  
+  addPerson({ name: name.trim() });
+  
+  revalidatePath('/');
+  revalidatePath('/add-expense');
+  revalidatePath('/contacts');
+  revalidatePath('/person', 'layout');
+
   return { success: true };
 }

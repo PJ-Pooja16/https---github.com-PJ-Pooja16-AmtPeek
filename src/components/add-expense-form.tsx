@@ -1,10 +1,10 @@
 'use client';
 
-import { useState, useTransition, useReducer } from 'react';
+import { useState, useTransition } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
-import { createExpenseAction } from '@/lib/actions';
+import { createExpenseAction, addPersonAction } from '@/lib/actions';
 import { useToast } from '@/hooks/use-toast';
 import { useRouter } from 'next/navigation';
 
@@ -20,7 +20,7 @@ import { CalendarIcon, UserPlus } from 'lucide-react';
 import { Calendar } from '@/components/ui/calendar';
 import { format } from 'date-fns';
 import { cn } from '@/lib/utils';
-import { allUsers, addPerson } from '@/lib/data';
+import { allUsers } from '@/lib/data';
 import { formatCurrency } from '@/lib/utils';
 import { Badge } from './ui/badge';
 import { Separator } from './ui/separator';
@@ -50,7 +50,6 @@ export function AddExpenseForm() {
   const [customSplits, setCustomSplits] = useState<Record<string, number>>({});
   const [newFriendName, setNewFriendName] = useState('');
   const [isAddFriendDialogOpen, setAddFriendDialogOpen] = useState(false);
-  const [_, forceUpdate] = useReducer((x) => x + 1, 0);
 
   const { toast } = useToast();
   const router = useRouter();
@@ -111,10 +110,17 @@ export function AddExpenseForm() {
 
   const handleAddFriend = () => {
     if (newFriendName.trim()) {
-      addPerson({ name: newFriendName.trim() });
-      setNewFriendName('');
-      forceUpdate(); // Force re-render to show the new person in the list
-      setAddFriendDialogOpen(false);
+      startTransition(async () => {
+        const result = await addPersonAction(newFriendName.trim());
+        if (result.success) {
+          toast({ title: "Friend added", description: `'${newFriendName}' is now available.` });
+          setNewFriendName('');
+          setAddFriendDialogOpen(false);
+          router.refresh();
+        } else {
+          toast({ variant: 'destructive', title: 'Error', description: result.error });
+        }
+      });
     }
   };
 
@@ -143,12 +149,15 @@ export function AddExpenseForm() {
         toast({ title: 'Success', description: 'Expense added successfully.' });
         router.push('/');
       } else {
+        const error = result.error;
         let errorMessage = 'An error occurred.';
-        if(result.error?.customSplits) {
-          errorMessage = result.error.customSplits[0];
-        } else if (result.error) {
-            const firstErrorField = Object.keys(result.error)[0] as keyof typeof result.error;
-            errorMessage = result.error[firstErrorField]?.[0] || 'Please check your inputs.';
+        if (error) {
+          if (error.customSplits) {
+            errorMessage = error.customSplits[0];
+          } else {
+            const firstErrorField = Object.keys(error)[0] as keyof typeof error;
+            errorMessage = error[firstErrorField]?.[0] || 'Please check your inputs.';
+          }
         }
         toast({ variant: 'destructive', title: 'Error', description: errorMessage });
       }
@@ -327,7 +336,7 @@ export function AddExpenseForm() {
                     onChange={(e) => setNewFriendName(e.target.value)}
                     onKeyDown={(e) => { if (e.key === 'Enter') handleAddFriend() }}
                 />
-                <Button type="button" onClick={handleAddFriend}>Add</Button>
+                <Button type="button" onClick={handleAddFriend} disabled={isPending}>{isPending ? 'Adding...' : 'Add'}</Button>
             </div>
         </DialogContent>
       </Dialog>
