@@ -1,7 +1,6 @@
 import { clsx, type ClassValue } from "clsx"
 import { twMerge } from "tailwind-merge"
 import type { Balance, Expense, Person } from "./types"
-import { expenses, mainUser, people } from "./data"
 
 export function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs))
@@ -14,7 +13,7 @@ export function formatCurrency(amount: number) {
   }).format(amount);
 }
 
-export function calculateBalances(): Balance[] {
+export function calculateBalances(people: Person[], expenses: Expense[], mainUser: Person): Balance[] {
   const balances: Balance[] = people.map(person => {
     let amount = 0;
 

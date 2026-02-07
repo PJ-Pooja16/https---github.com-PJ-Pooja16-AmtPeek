@@ -2,13 +2,12 @@
 
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { allUsers, expenses } from "@/lib/data";
 import type { Expense, Person } from "@/lib/types";
 import { formatCurrency } from "@/lib/utils";
 import { format } from 'date-fns';
 import { getCategoryIcon } from "./icons";
 
-export function PersonProfileDetails({ personId }: { personId: string }) {
+export function PersonProfileDetails({ personId, allUsers, expenses }: { personId: string, allUsers: Person[], expenses: Expense[] }) {
   const person = allUsers.find(p => p.id === personId);
   const mainUser = allUsers.find(p => p.id === 'me')!;
 

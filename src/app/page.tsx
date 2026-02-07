@@ -11,14 +11,14 @@ import { Button } from '@/components/ui/button';
 import { Scale, TrendingUp, TrendingDown } from 'lucide-react';
 import { calculateBalances } from '@/lib/utils';
 import { formatCurrency } from '@/lib/utils';
-import { expenses } from '@/lib/data';
+import { expenses, allUsers, people, mainUser } from '@/lib/data';
 import type { ExpenseCategory } from '@/lib/types';
 import { ExpenseChart } from '@/components/expense-chart';
 import { RecentExpenses } from '@/components/recent-expenses';
 
 
 export default function Home() {
-  const balances = calculateBalances();
+  const balances = calculateBalances(people, expenses, mainUser);
 
   const totalYouGetBack = balances.reduce((acc, b) => (b.amount > 0 ? acc + b.amount : acc), 0);
   const totalYouGive = balances.reduce((acc, b) => (b.amount < 0 ? acc + Math.abs(b.amount) : acc), 0);
@@ -81,7 +81,7 @@ export default function Home() {
 
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
         <ExpenseChart data={chartData} />
-        <RecentExpenses />
+        <RecentExpenses expenses={expenses} allUsers={allUsers} />
       </div>
 
       <div>

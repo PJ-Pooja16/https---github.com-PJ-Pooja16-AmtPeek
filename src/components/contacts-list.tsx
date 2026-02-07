@@ -1,7 +1,6 @@
 'use client';
 
 import { useState, useTransition } from 'react';
-import { people } from "@/lib/data";
 import {
   updatePersonNameAction,
   addAliasAction,
@@ -25,20 +24,20 @@ import {
   AlertDialogTitle,
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
-import type { Person } from "@/lib/types";
+import type { Person, Expense } from "@/lib/types";
 import { calculateBalances, formatCurrency } from '@/lib/utils';
 import Link from 'next/link';
 import { useToast } from '@/hooks/use-toast';
 
 
-export function ContactsList() {
+export function ContactsList({ people, expenses, mainUser }: { people: Person[], expenses: Expense[], mainUser: Person }) {
   const [isPending, startTransition] = useTransition();
   const [newAliases, setNewAliases] = useState<Record<string, string>>({});
   const [editingNameId, setEditingNameId] = useState<string | null>(null);
   const [tempName, setTempName] = useState('');
   const { toast } = useToast();
 
-  const balances = calculateBalances();
+  const balances = calculateBalances(people, expenses, mainUser);
 
   const handleAliasInputChange = (personId: string, value: string) => {
     setNewAliases(prev => ({ ...prev, [personId]: value }));

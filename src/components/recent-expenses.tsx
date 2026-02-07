@@ -1,9 +1,11 @@
-import { expenses, allUsers } from '@/lib/data';
+'use client';
+
 import { formatCurrency } from '@/lib/utils';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { getCategoryIcon } from './icons';
+import type { Expense, Person } from '@/lib/types';
 
-export function RecentExpenses() {
+export function RecentExpenses({ expenses, allUsers }: { expenses: Expense[], allUsers: Person[]}) {
   const recent = expenses.slice(0, 5);
 
   return (

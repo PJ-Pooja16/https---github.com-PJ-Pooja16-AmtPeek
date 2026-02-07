@@ -20,7 +20,7 @@ import { CalendarIcon, UserPlus } from 'lucide-react';
 import { Calendar } from '@/components/ui/calendar';
 import { format } from 'date-fns';
 import { cn } from '@/lib/utils';
-import { allUsers } from '@/lib/data';
+import type { Person } from '@/lib/types';
 import { formatCurrency } from '@/lib/utils';
 import { Badge } from './ui/badge';
 import { Separator } from './ui/separator';
@@ -44,7 +44,7 @@ const formSchema = z.object({
 
 type FormValues = z.infer<typeof formSchema>;
 
-export function AddExpenseForm() {
+export function AddExpenseForm({ users }: { users: Person[] }) {
   const [splitType, setSplitType] = useState<'equal' | 'custom'>('equal');
   const [participants, setParticipants] = useState<string[]>([]);
   const [customSplits, setCustomSplits] = useState<Record<string, number>>({});
@@ -183,7 +183,7 @@ export function AddExpenseForm() {
               }} value={paidById}>
                   <SelectTrigger><SelectValue placeholder="Who paid?" /></SelectTrigger>
                   <SelectContent>
-                      {allUsers.map(p => <SelectItem key={p.id} value={p.id}>{p.name}</SelectItem>)}
+                      {users.map(p => <SelectItem key={p.id} value={p.id}>{p.name}</SelectItem>)}
                       <SelectSeparator />
                       <SelectItem value="--add-new--" className="text-primary focus:text-primary">
                         <div className="flex items-center">
@@ -256,7 +256,7 @@ export function AddExpenseForm() {
                   </Button>
                 </div>
                 <div className="grid gap-2">
-                  {allUsers.map(p => (
+                  {users.map(p => (
                     <div key={p.id} className="flex items-center space-x-2">
                       <Checkbox id={`participant-${p.id}`} onCheckedChange={() => handleParticipantChange(p.id)} checked={participants.includes(p.id)} />
                       <label htmlFor={`participant-${p.id}`} className="text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70">
@@ -287,7 +287,7 @@ export function AddExpenseForm() {
                     <Label>Split Details</Label>
                     <div className="grid gap-2">
                     {participants.map(pId => {
-                        const person = allUsers.find(p => p.id === pId);
+                        const person = users.find(p => p.id === pId);
                         if (!person) return null;
                         return (
                         <div key={pId} className="flex items-center justify-between gap-2">
