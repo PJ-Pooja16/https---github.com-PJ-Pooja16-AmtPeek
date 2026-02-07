@@ -21,9 +21,9 @@ export function AppHeader() {
 
   const getTitle = () => {
     if (pathname === '/') return 'Dashboard';
-    if (pathname.startsWith('/person')) return 'Person Details';
+    if (pathname.startsWith('/person')) return 'Friend Details';
     if (pathname.startsWith('/add-expense')) return 'Add New Expense';
-    if (pathname.startsWith('/contacts')) return 'Contacts';
+    if (pathname.startsWith('/contacts')) return 'Friends';
     return 'AmtPeek';
   };
   

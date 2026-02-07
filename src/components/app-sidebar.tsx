@@ -8,7 +8,7 @@ import { cn } from '@/lib/utils';
 const navItems = [
     { href: '/', icon: LayoutDashboard, label: 'Dashboard' },
     { href: '/add-expense', icon: Wallet, label: 'Add Expense' },
-    { href: '/contacts', icon: Users, label: 'Contacts' },
+    { href: '/contacts', icon: Users, label: 'Friends' },
 ]
 
 export function AppSidebar() {

@@ -17,9 +17,9 @@ import { PlaceHolderImages } from '@/lib/placeholder-images';
 export default function Home() {
   const balances = calculateBalances();
 
-  const totalOwedToYou = balances.reduce((acc, b) => (b.amount > 0 ? acc + b.amount : acc), 0);
-  const totalYouOwe = balances.reduce((acc, b) => (b.amount < 0 ? acc + Math.abs(b.amount) : acc), 0);
-  const overallBalance = totalOwedToYou - totalYouOwe;
+  const totalYouGetBack = balances.reduce((acc, b) => (b.amount > 0 ? acc + b.amount : acc), 0);
+  const totalYouGive = balances.reduce((acc, b) => (b.amount < 0 ? acc + Math.abs(b.amount) : acc), 0);
+  const overallBalance = totalYouGetBack - totalYouGive;
 
   return (
     <div className="grid gap-6">
@@ -30,30 +30,30 @@ export default function Home() {
             <CardDescription>Your total financial position.</CardDescription>
           </CardHeader>
           <CardContent>
-            <div className={`text-3xl font-bold ${overallBalance > 0 ? 'text-green-500' : overallBalance < 0 ? 'text-red-500' : ''}`}>
+            <div className={`text-3xl font-bold ${overallBalance >= 0 ? 'text-green-500' : 'text-red-500'}`}>
               {formatCurrency(overallBalance)}
             </div>
             <p className="text-xs text-muted-foreground">
-              {overallBalance >= 0 ? 'You are owed this much in total.' : 'You owe this much in total.'}
+              {overallBalance >= 0 ? 'This is the total amount you will get back.' : 'This is the total amount you need to give.'}
             </p>
           </CardContent>
         </Card>
         <Card>
           <CardHeader>
-            <CardTitle>Total Owed to You</CardTitle>
-            <CardDescription>Amount others owe you.</CardDescription>
+            <CardTitle>Total You Get Back</CardTitle>
+            <CardDescription>From all friends.</CardDescription>
           </CardHeader>
           <CardContent>
-            <div className="text-3xl font-bold text-green-500">{formatCurrency(totalOwedToYou)}</div>
+            <div className="text-3xl font-bold text-green-500">{formatCurrency(totalYouGetBack)}</div>
           </CardContent>
         </Card>
         <Card>
           <CardHeader>
-            <CardTitle>Total You Owe</CardTitle>
-            <CardDescription>Amount you owe others.</CardDescription>
+            <CardTitle>Total You Give</CardTitle>
+            <CardDescription>To all friends.</CardDescription>
           </CardHeader>
           <CardContent>
-            <div className="text-3xl font-bold text-red-500">{formatCurrency(totalYouOwe)}</div>
+            <div className="text-3xl font-bold text-red-500">{formatCurrency(totalYouGive)}</div>
           </CardContent>
         </Card>
       </div>
@@ -63,8 +63,8 @@ export default function Home() {
         <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
           {balances.map(({ person, amount }) => {
             const avatar = PlaceHolderImages.find(img => img.id === person.avatarId);
-            const isOwed = amount > 0;
-            const isOwing = amount < 0;
+            const isPositive = amount > 0;
+            const isNegative = amount < 0;
             return (
               <Card key={person.id}>
                 <CardHeader className="flex flex-row items-center gap-4 space-y-0 pb-2">
@@ -75,12 +75,12 @@ export default function Home() {
                   <div className="grid gap-1">
                     <CardTitle>{person.name}</CardTitle>
                     <CardDescription>
-                      {amount === 0 ? "You are all settled up." : isOwed ? `Owes you` : `You owe`}
+                      {amount === 0 ? "You are all settled up." : isPositive ? `You get back` : `You give`}
                     </CardDescription>
                   </div>
                 </CardHeader>
                 <CardContent>
-                  <div className={`text-2xl font-bold ${isOwed ? 'text-green-500' : isOwing ? 'text-red-500' : ''}`}>
+                  <div className={`text-2xl font-bold ${isPositive ? 'text-green-500' : isNegative ? 'text-red-500' : ''}`}>
                     {formatCurrency(Math.abs(amount))}
                   </div>
                 </CardContent>

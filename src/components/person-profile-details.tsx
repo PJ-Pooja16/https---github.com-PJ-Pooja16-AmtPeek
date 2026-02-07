@@ -49,7 +49,7 @@ export function PersonProfileDetails({ personId }: { personId: string }) {
           <div>
             <CardTitle className="text-2xl">{person.name}</CardTitle>
             <CardDescription>
-                {balance > 0 ? `${person.name} owes you ${formatCurrency(balance)}` : `You owe ${person.name} ${formatCurrency(Math.abs(balance))}`}
+                {balance === 0 ? `You and ${person.name} are all settled up.` : balance > 0 ? `You get back ${formatCurrency(balance)} from ${person.name}` : `You give ${formatCurrency(Math.abs(balance))} to ${person.name}`}
             </CardDescription>
           </div>
         </CardHeader>

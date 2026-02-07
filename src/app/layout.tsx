@@ -5,8 +5,8 @@ import { AppSidebar } from '@/components/app-sidebar';
 import { AppHeader } from '@/components/app-header';
 
 export const metadata: Metadata = {
-  title: 'AmtPeek - Shared Expense Tracker',
-  description: 'Easily track and settle shared expenses with friends.',
+  title: 'AmtPeek - Your Personal Expense Tracker',
+  description: 'Easily track and manage shared expenses with your friends.',
 };
 
 export default function RootLayout({
