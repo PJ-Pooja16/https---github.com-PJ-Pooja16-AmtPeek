@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useReducer } from 'react';
 import { 
   people as initialPeople, 
   addAlias as saveAlias,
@@ -31,7 +31,7 @@ import Link from 'next/link';
 
 
 export function ContactsList() {
-  const [people, setPeople] = useState(initialPeople);
+  const [_, forceUpdate] = useReducer((x) => x + 1, 0);
   const [newAliases, setNewAliases] = useState<Record<string, string>>({});
   const [editingNameId, setEditingNameId] = useState<string | null>(null);
   const [tempName, setTempName] = useState('');
@@ -47,9 +47,7 @@ export function ContactsList() {
     if (alias && alias.trim()) {
       const updatedPerson = saveAlias(personId, alias.trim());
       if (updatedPerson) {
-        setPeople(currentPeople =>
-          currentPeople.map(p => p.id === personId ? updatedPerson : p)
-        );
+        forceUpdate();
         handleAliasInputChange(personId, '');
       }
     }
@@ -58,9 +56,7 @@ export function ContactsList() {
   const handleDeleteAlias = (personId: string, alias: string) => {
     const updatedPerson = removeAlias(personId, alias);
     if (updatedPerson) {
-        setPeople(currentPeople => 
-            currentPeople.map(p => p.id === personId ? updatedPerson : p)
-        )
+      forceUpdate();
     }
   }
 
@@ -69,9 +65,7 @@ export function ContactsList() {
         if (tempName.trim()) {
             const updatedPerson = savePersonName(person.id, tempName);
             if (updatedPerson) {
-                setPeople(currentPeople =>
-                    currentPeople.map(p => p.id === person.id ? updatedPerson : p)
-                );
+                forceUpdate();
             }
         }
         setEditingNameId(null);
@@ -84,12 +78,12 @@ export function ContactsList() {
 
   const handleDeletePerson = (personId: string) => {
     removePerson(personId);
-    setPeople(currentPeople => currentPeople.filter(p => p.id !== personId));
+    forceUpdate();
   }
 
   return (
     <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
-      {people.map(person => {
+      {initialPeople.map(person => {
         const balance = balances.find(b => b.person.id === person.id)?.amount || 0;
         const isPositive = balance > 0;
         const isNegative = balance < 0;
