@@ -93,8 +93,8 @@ export function ContactsList() {
                 <div>
                     <Label className="text-muted-foreground">Aliases</Label>
                     <div className="flex flex-wrap items-center gap-2 mt-2">
-                    {person.aliases?.length ? person.aliases.map(alias => (
-                        <Badge key={alias} variant="secondary">{alias}</Badge>
+                    {person.aliases?.length ? person.aliases.map((alias, index) => (
+                        <Badge key={`${alias}-${index}`} variant="secondary">{alias}</Badge>
                     )) : <p className="text-sm text-muted-foreground">No aliases defined.</p>}
                     </div>
                 </div>
