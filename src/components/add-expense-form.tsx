@@ -12,7 +12,7 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle, CardFooter, CardDescription } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue, SelectSeparator } from '@/components/ui/select';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
@@ -173,7 +173,7 @@ export function AddExpenseForm() {
                     form.setValue('paidById', value);
                   }
                 }} value={paidById}>
-                    <SelectTrigger><SelectValue placeholder="Who paid?" /></SelectTrigger>
+                    <SelectTrigger><SelectValue placeholder="Who paid?" /></SelectValue>
                     <SelectContent>
                         {allUsers.map(p => <SelectItem key={p.id} value={p.id}>{p.name}</SelectItem>)}
                         <SelectSeparator />
