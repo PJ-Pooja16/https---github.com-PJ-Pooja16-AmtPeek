@@ -172,83 +172,88 @@ export function AddExpenseForm() {
           <CardDescription>Enter the details of your shared expense.</CardDescription>
         </CardHeader>
         <CardContent className="grid gap-6">
-          <div className="grid md:grid-cols-2 gap-4">
-             <div className="grid gap-2">
-                <Label htmlFor="paidById">Paid By</Label>
-                <Select onValueChange={(value) => {
-                  if (value === '--add-new--') {
-                    setAddFriendDialogOpen(true);
-                  } else {
-                    form.setValue('paidById', value);
-                  }
-                }} value={paidById}>
-                    <SelectTrigger><SelectValue placeholder="Who paid?" /></SelectTrigger>
-                    <SelectContent>
-                        {allUsers.map(p => <SelectItem key={p.id} value={p.id}>{p.name}</SelectItem>)}
-                        <SelectSeparator />
-                        <SelectItem value="--add-new--" className="text-primary focus:text-primary">
-                          <div className="flex items-center">
-                              <UserPlus className="mr-2 h-4 w-4" />
-                              <span>Add new friend...</span>
-                          </div>
-                        </SelectItem>
-                    </SelectContent>
-                </Select>
-            </div>
-            <div className="grid gap-2">
-              <Label htmlFor="totalAmount">Total Amount</Label>
-              <Input id="totalAmount" type="number" step="0.01" {...form.register('totalAmount')} onBlur={(e) => updateSplits(participants, splitType, parseFloat(e.target.value) || 0)} />
-              {form.formState.errors.totalAmount && <p className="text-sm text-destructive">{form.formState.errors.totalAmount.message}</p>}
-            </div>
+          <div className="grid gap-2">
+              <Label htmlFor="paidById">Paid By</Label>
+              <Select onValueChange={(value) => {
+                if (value === '--add-new--') {
+                  setAddFriendDialogOpen(true);
+                } else {
+                  form.setValue('paidById', value);
+                }
+              }} value={paidById}>
+                  <SelectTrigger><SelectValue placeholder="Who paid?" /></SelectTrigger>
+                  <SelectContent>
+                      {allUsers.map(p => <SelectItem key={p.id} value={p.id}>{p.name}</SelectItem>)}
+                      <SelectSeparator />
+                      <SelectItem value="--add-new--" className="text-primary focus:text-primary">
+                        <div className="flex items-center">
+                            <UserPlus className="mr-2 h-4 w-4" />
+                            <span>Add new friend...</span>
+                        </div>
+                      </SelectItem>
+                  </SelectContent>
+              </Select>
+          </div>
+          
+          <div className="grid gap-2">
+            <Label htmlFor="totalAmount">Total Amount</Label>
+            <Input id="totalAmount" type="number" step="0.01" {...form.register('totalAmount')} onBlur={(e) => updateSplits(participants, splitType, parseFloat(e.target.value) || 0)} />
+            {form.formState.errors.totalAmount && <p className="text-sm text-destructive">{form.formState.errors.totalAmount.message}</p>}
           </div>
 
           <div className="grid gap-2">
-            <Label htmlFor="description">For what?</Label>
+            <Label htmlFor="description">Description (For what?)</Label>
             <Input id="description" {...form.register('description')} placeholder="e.g. Dinner, Movie tickets" />
             {form.formState.errors.description && <p className="text-sm text-destructive">{form.formState.errors.description.message}</p>}
           </div>
+          
+          <div className="grid gap-2">
+              <Label htmlFor="category">Category</Label>
+              <Input id="category" {...form.register('category')} placeholder="e.g. Food, Transport" />
+              {form.formState.errors.category && <p className="text-sm text-destructive">{form.formState.errors.category.message}</p>}
+          </div>
 
-          <div className="grid md:grid-cols-2 gap-4">
-             <div className="grid gap-2">
-                <Label htmlFor="category">Category</Label>
-                <Input id="category" {...form.register('category')} placeholder="e.g. Food, Transport" />
-                {form.formState.errors.category && <p className="text-sm text-destructive">{form.formState.errors.category.message}</p>}
-            </div>
-            <div className="grid gap-2">
-              <Label htmlFor="date">Date</Label>
-              <Popover>
-                <PopoverTrigger asChild>
-                  <Button
-                    variant={"outline"}
-                    className={cn(
-                      "justify-start text-left font-normal",
-                      !form.watch('date') && "text-muted-foreground"
-                    )}
-                  >
-                    <CalendarIcon className="mr-2 h-4 w-4" />
-                    {form.watch('date') ? format(form.watch('date'), "PPP") : <span>Pick a date</span>}
-                  </Button>
-                </PopoverTrigger>
-                <PopoverContent className="w-auto p-0">
-                  <Calendar
-                    mode="single"
-                    selected={form.watch('date')}
-                    onSelect={(date) => date && form.setValue('date', date)}
-                    initialFocus
-                  />
-                </PopoverContent>
-              </Popover>
-            </div>
+          <div className="grid gap-2">
+            <Label htmlFor="date">Date</Label>
+            <Popover>
+              <PopoverTrigger asChild>
+                <Button
+                  variant={"outline"}
+                  className={cn(
+                    "justify-start text-left font-normal w-full",
+                    !form.watch('date') && "text-muted-foreground"
+                  )}
+                >
+                  <CalendarIcon className="mr-2 h-4 w-4" />
+                  {form.watch('date') ? format(form.watch('date'), "PPP") : <span>Pick a date</span>}
+                </Button>
+              </PopoverTrigger>
+              <PopoverContent className="w-auto p-0">
+                <Calendar
+                  mode="single"
+                  selected={form.watch('date')}
+                  onSelect={(date) => date && form.setValue('date', date)}
+                  initialFocus
+                />
+              </PopoverContent>
+            </Popover>
           </div>
           
+          <Separator />
+
           <div className="grid md:grid-cols-2 gap-8">
             <div className="grid gap-4">
               <div className="grid gap-2">
-                <div className="flex items-center gap-2">
-                  <Label>Participants</Label>
-                  {participants.length > 0 && (
-                    <Badge variant="secondary">{participants.length} selected</Badge>
-                  )}
+                <div className="flex items-center justify-between">
+                  <div className='flex items-center gap-2'>
+                    <Label>Participants</Label>
+                    {participants.length > 0 && (
+                      <Badge variant="secondary">{participants.length} selected</Badge>
+                    )}
+                  </div>
+                   <Button type="button" variant="outline" size="sm" onClick={() => setAddFriendDialogOpen(true)}>
+                      <UserPlus className="mr-2 h-4 w-4" /> Add Friend
+                  </Button>
                 </div>
                 <div className="grid gap-2">
                   {allUsers.map(p => (
@@ -261,12 +266,6 @@ export function AddExpenseForm() {
                   ))}
                 </div>
               </div>
-
-              <Separator />
-
-              <Button type="button" variant="outline" onClick={() => setAddFriendDialogOpen(true)}>
-                  <UserPlus className="mr-2 h-4 w-4" /> Add New Friend
-              </Button>
             </div>
             <div className="grid gap-4">
               <div className="grid gap-2">
