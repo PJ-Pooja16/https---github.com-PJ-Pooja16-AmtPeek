@@ -1,12 +1,15 @@
 import type { Person, Expense } from '@/lib/types';
 
-export const mainUser: Person = { id: 'me', name: 'Pooja', avatarId: 'avatar-me', aliases: ['Me', 'POOJA'] };
+// This file acts as a mock database.
+// In a real application, you would use a database like Firestore or a REST API.
 
-export let people: Person[] = [
+let mainUser: Person = { id: 'me', name: 'Pooja', avatarId: 'avatar-me', aliases: ['Me', 'POOJA'] };
+
+let people: Person[] = [
   { id: '1', name: 'Nam', avatarId: 'avatar-bob', aliases: ['Namratha'] },
 ];
 
-export let expenses: Expense[] = [
+let expenses: Expense[] = [
   {
     id: 'exp1',
     description: 'Metro',
@@ -35,13 +38,33 @@ export let expenses: Expense[] = [
   },
 ];
 
+let allUsers = [mainUser, ...people];
+
+
+// --- GETTERS ---
+export function getMainUser() {
+    return mainUser;
+}
+
+export function getPeople() {
+    return people;
+}
+
+export function getExpenses() {
+    return expenses;
+}
+
+export function getAllUsers() {
+    return allUsers;
+}
+
+
+// --- MUTATIONS ---
 export function addExpense(expense: Omit<Expense, 'id'>) {
     const newExpense = { ...expense, id: `exp${Date.now()}`};
     expenses.unshift(newExpense);
     return newExpense;
 }
-
-export let allUsers = [mainUser, ...people];
 
 export function addPerson(personData: { name: string; aliases?: string[] }) {
     const newId = `person-${Date.now()}`;

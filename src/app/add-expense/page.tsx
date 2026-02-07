@@ -1,10 +1,11 @@
 import { AddExpenseForm } from "@/components/add-expense-form";
-import { allUsers } from "@/lib/data";
+import { getAllUsers } from "@/lib/data";
 
 export default function AddExpensePage() {
+  const users = getAllUsers();
   return (
     <div>
-      <AddExpenseForm users={allUsers} />
+      <AddExpenseForm users={users} />
     </div>
   );
 }

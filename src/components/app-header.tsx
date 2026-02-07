@@ -9,11 +9,11 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
-import { mainUser } from '@/lib/data';
+import type { Person } from '@/lib/types';
 import Link from 'next/link';
 import { PlusCircle, User } from 'lucide-react';
 
-export function AppHeader() {
+export function AppHeader({ mainUser }: { mainUser: Person }) {
   const pathname = usePathname();
 
   const getTitle = () => {

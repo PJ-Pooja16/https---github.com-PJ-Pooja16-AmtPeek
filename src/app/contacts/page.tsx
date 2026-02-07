@@ -1,7 +1,10 @@
 import { ContactsList } from "@/components/contacts-list";
-import { people, expenses, mainUser } from "@/lib/data";
+import { getPeople, getExpenses, getMainUser } from "@/lib/data";
 
 export default function ContactsPage() {
+  const people = getPeople();
+  const expenses = getExpenses();
+  const mainUser = getMainUser();
   return (
     <div>
       <ContactsList people={people} expenses={expenses} mainUser={mainUser} />
