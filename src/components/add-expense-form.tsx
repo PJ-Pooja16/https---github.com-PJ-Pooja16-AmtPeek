@@ -27,7 +27,7 @@ import { formatCurrency } from '@/lib/utils';
 const formSchema = z.object({
   description: z.string().min(1, 'Description is required.'),
   totalAmount: z.coerce.number().positive('Amount must be positive.'),
-  category: z.enum(['food', 'transport', 'entertainment', 'other']),
+  category: z.string().min(1, 'Category is required.'),
   paidById: z.string().min(1, 'Payer is required.'),
   date: z.date(),
   splitType: z.enum(['equal', 'custom']),
@@ -49,7 +49,7 @@ export function AddExpenseForm() {
     defaultValues: {
       description: '',
       totalAmount: 0,
-      category: 'other',
+      category: '',
       paidById: 'me',
       date: new Date(),
       splitType: 'equal',
@@ -144,7 +144,7 @@ export function AddExpenseForm() {
           <div className="grid md:grid-cols-2 gap-4">
             <div className="grid gap-2">
               <Label htmlFor="description">Description</Label>
-              <Input id="description" {...form.register('description')} />
+              <Input id="description" {...form.register('description')} placeholder="e.g. Dinner, Movie tickets" />
               {form.formState.errors.description && <p className="text-sm text-destructive">{form.formState.errors.description.message}</p>}
             </div>
             <div className="grid gap-2">
@@ -182,15 +182,8 @@ export function AddExpenseForm() {
             </div>
             <div className="grid gap-2">
                 <Label htmlFor="category">Category</Label>
-                <Select onValueChange={(value) => form.setValue('category', value as FormValues['category'])} defaultValue={form.getValues('category')}>
-                    <SelectTrigger><SelectValue placeholder="Select a category" /></SelectTrigger>
-                    <SelectContent>
-                        <SelectItem value="food">Food</SelectItem>
-                        <SelectItem value="transport">Transport</SelectItem>
-                        <SelectItem value="entertainment">Entertainment</SelectItem>
-                        <SelectItem value="other">Other</SelectItem>
-                    </SelectContent>
-                </Select>
+                <Input id="category" {...form.register('category')} placeholder="e.g. Food, Transport" />
+                {form.formState.errors.category && <p className="text-sm text-destructive">{form.formState.errors.category.message}</p>}
             </div>
             <div className="grid gap-2">
                 <Label htmlFor="paidById">Paid By</Label>

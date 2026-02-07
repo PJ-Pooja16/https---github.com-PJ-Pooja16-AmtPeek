@@ -6,7 +6,7 @@ import { PlaceHolderImages } from "@/lib/placeholder-images";
 import type { Expense, Person } from "@/lib/types";
 import { formatCurrency } from "@/lib/utils";
 import { format } from 'date-fns';
-import { categoryIcons } from "./icons";
+import { getCategoryIcon } from "./icons";
 
 export function PersonProfileDetails({ personId }: { personId: string }) {
   const person = allUsers.find(p => p.id === personId);
@@ -105,7 +105,7 @@ export function PersonProfileDetails({ personId }: { personId: string }) {
                 const myShare = expense.participants.find(p => p.personId === mainUser.id)?.share || 0;
                 const personShare = expense.participants.find(p => p.personId === person.id)?.share || 0;
                 const payer = allUsers.find(u => u.id === expense.paidById);
-                const CategoryIcon = categoryIcons[expense.category];
+                const CategoryIcon = getCategoryIcon(expense.category);
 
                 return (
                   <TableRow key={expense.id}>

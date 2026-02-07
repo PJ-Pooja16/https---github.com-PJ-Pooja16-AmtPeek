@@ -5,7 +5,7 @@ export type Person = {
   aliases?: string[];
 };
 
-export type ExpenseCategory = 'food' | 'transport' | 'entertainment' | 'other';
+export type ExpenseCategory = string;
 
 export type Expense = {
   id: string;

@@ -7,7 +7,7 @@ import { revalidatePath } from 'next/cache';
 const expenseSchema = z.object({
   description: z.string().min(1, 'Description is required.'),
   totalAmount: z.coerce.number().gt(0, 'Amount must be greater than 0.'),
-  category: z.enum(['food', 'transport', 'entertainment', 'other']),
+  category: z.string().min(1, "Category is required."),
   paidById: z.string(),
   date: z.string(),
   splitType: z.enum(['equal', 'custom']),
