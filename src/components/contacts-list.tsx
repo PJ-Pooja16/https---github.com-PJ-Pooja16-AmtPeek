@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { people as initialPeople, addPerson as savePerson } from "@/lib/data";
+import { people as initialPeople, addPerson as savePerson, addAlias as saveAlias } from "@/lib/data";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { PlaceHolderImages } from "@/lib/placeholder-images";
@@ -34,7 +34,7 @@ function AddFriendCard({ onFriendAdded }: { onFriendAdded: (newFriend: Person) =
           <Label htmlFor="friend-name">Friend's Name</Label>
           <Input 
             id="friend-name" 
-            placeholder="e.g., Hrushi" 
+            placeholder="e.g., Priya" 
             value={name} 
             onChange={(e) => setName(e.target.value)}
             onKeyDown={(e) => { if (e.key === 'Enter') handleAddFriend() }}
@@ -48,10 +48,29 @@ function AddFriendCard({ onFriendAdded }: { onFriendAdded: (newFriend: Person) =
 
 export function ContactsList() {
   const [people, setPeople] = useState(initialPeople);
+  const [newAliases, setNewAliases] = useState<Record<string, string>>({});
 
   const handleFriendAdded = (newFriend: Person) => {
     setPeople(currentPeople => [...currentPeople, newFriend]);
   }
+
+  const handleAliasInputChange = (personId: string, value: string) => {
+    setNewAliases(prev => ({ ...prev, [personId]: value }));
+  };
+
+  const handleAddAlias = (personId: string) => {
+    const alias = newAliases[personId];
+    if (alias && alias.trim()) {
+      const updatedPerson = saveAlias(personId, alias.trim());
+      if (updatedPerson) {
+        setPeople(currentPeople =>
+          currentPeople.map(p => p.id === personId ? { ...p, aliases: updatedPerson.aliases } : p)
+        );
+        handleAliasInputChange(personId, ''); // Clear input
+      }
+    }
+  };
+
 
   return (
     <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
@@ -82,8 +101,14 @@ export function ContactsList() {
                 <div className="grid gap-2">
                     <Label htmlFor={`alias-input-${person.id}`}>Add New Alias</Label>
                     <div className="flex gap-2">
-                        <Input id={`alias-input-${person.id}`} placeholder="e.g., Rob" disabled/>
-                        <Button disabled>Add</Button>
+                        <Input 
+                            id={`alias-input-${person.id}`} 
+                            placeholder="e.g., Nammy"
+                            value={newAliases[person.id] || ''}
+                            onChange={(e) => handleAliasInputChange(person.id, e.target.value)}
+                            onKeyDown={(e) => { if (e.key === 'Enter') handleAddAlias(person.id) }}
+                        />
+                        <Button onClick={() => handleAddAlias(person.id)}>Add</Button>
                     </div>
                     <p className="text-xs text-muted-foreground">
                         Defining aliases helps group expenses correctly. (e.g. Bob and Robert)

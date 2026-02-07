@@ -3,8 +3,7 @@ import type { Person, Expense } from '@/lib/types';
 export const mainUser: Person = { id: 'me', name: 'Pooja', avatarId: 'avatar-me', aliases: ['Me', 'POOJA'] };
 
 export let people: Person[] = [
-  { id: '1', name: 'Nam', avatarId: 'avatar-bob' },
-  { id: '2', name: 'Hrushi', avatarId: 'avatar-charlie' },
+  { id: '1', name: 'Nam', avatarId: 'avatar-bob', aliases: [] },
 ];
 
 export let expenses: Expense[] = [
@@ -17,9 +16,8 @@ export let expenses: Expense[] = [
     date: new Date('2024-07-25').toISOString(),
     splitType: 'equal',
     participants: [
-      { personId: 'me', share: 50 },
-      { personId: '1', share: 50 },
-      { personId: '2', share: 50 },
+      { personId: 'me', share: 75 },
+      { personId: '1', share: 75 },
     ],
   },
   {
@@ -31,9 +29,8 @@ export let expenses: Expense[] = [
     date: new Date('2024-07-26').toISOString(),
     splitType: 'equal',
     participants: [
-      { personId: 'me', share: 115 / 3 },
-      { personId: '1', share: 115 / 3 },
-      { personId: '2', share: 115 / 3 },
+      { personId: 'me', share: 57.5 },
+      { personId: '1', share: 57.5 },
     ],
   },
 ];
@@ -48,7 +45,7 @@ export let allUsers = [mainUser, ...people];
 
 export function addPerson(personData: { name: string; aliases?: string[] }) {
     const newId = `person-${Date.now()}`;
-    const avatarIds = ["avatar-alice", "avatar-bob", "avatar-charlie", "avatar-dan"];
+    const avatarIds = ["avatar-alice", "avatar-bob", "avatar-dan"];
     const randomAvatarId = avatarIds[Math.floor(Math.random() * avatarIds.length)];
 
     const newPerson: Person = { 
@@ -60,4 +57,27 @@ export function addPerson(personData: { name: string; aliases?: string[] }) {
     people.push(newPerson);
     allUsers.push(newPerson);
     return newPerson;
+}
+
+export function addAlias(personId: string, alias: string) {
+    const person = allUsers.find(p => p.id === personId);
+    if (person) {
+        if (!person.aliases) {
+            person.aliases = [];
+        }
+        person.aliases.push(alias);
+        
+        // also update the 'people' array if it's not the main user
+        if (personId !== 'me') {
+            const personInPeople = people.find(p => p.id === personId);
+            if (personInPeople) {
+                if (!personInPeople.aliases) {
+                    personInPeople.aliases = [];
+                }
+                personInPeople.aliases.push(alias);
+            }
+        }
+        return person;
+    }
+    return null;
 }
