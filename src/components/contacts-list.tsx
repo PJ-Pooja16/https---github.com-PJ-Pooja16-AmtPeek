@@ -34,7 +34,7 @@ function AddFriendCard({ onFriendAdded }: { onFriendAdded: (newFriend: Person) =
           <Label htmlFor="friend-name">Friend's Name</Label>
           <Input 
             id="friend-name" 
-            placeholder="e.g., Anjali" 
+            placeholder="e.g., Hrushi" 
             value={name} 
             onChange={(e) => setName(e.target.value)}
             onKeyDown={(e) => { if (e.key === 'Enter') handleAddFriend() }}

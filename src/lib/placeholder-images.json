@@ -2,31 +2,31 @@
   "placeholderImages": [
     {
       "id": "avatar-me",
-      "description": "Avatar for the main user",
+      "description": "Avatar for Pooja",
       "imageUrl": "https://images.unsplash.com/photo-1594751624809-43b85b49e82f?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHw5fHxwcm9maWxlJTIwcGVyc29ufGVufDB8fHx8MTc3MDQwOTA3Nnww&ixlib=rb-4.1.0&q=80&w=1080",
       "imageHint": "profile person"
     },
     {
       "id": "avatar-alice",
-      "description": "Avatar for Priya",
+      "description": "Unused Avatar 1",
       "imageUrl": "https://images.unsplash.com/photo-1531746020798-e6953c6e8e04?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHw0fHx3b21hbiUyMHBvcnRyYWl0fGVufDB8fHx8MTc3MDQwMjYzMnww&ixlib=rb-4.1.0&q=80&w=1080",
       "imageHint": "woman portrait"
     },
     {
       "id": "avatar-bob",
-      "description": "Avatar for Rohan",
+      "description": "Avatar for Nam",
       "imageUrl": "https://images.unsplash.com/photo-1568602471122-7832951cc4c5?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHw2fHxtYW4lMjBwb3J0cmFpdHxlbnwwfHx8fDE3NzA0MTQyNjR8MA&ixlib=rb-4.1.0&q=80&w=1080",
       "imageHint": "man portrait"
     },
     {
       "id": "avatar-charlie",
-      "description": "Avatar for Sameer",
+      "description": "Avatar for Hrushi",
       "imageUrl": "https://images.unsplash.com/photo-1484863137850-59afcfe05386?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHwxfHxwZXJzb24lMjBzbWlsaW5nfGVufDB8fHx8MTc3MDMzNzQ5NHww&ixlib=rb-4.1.0&q=80&w=1080",
       "imageHint": "person smiling"
     },
     {
       "id": "avatar-dan",
-      "description": "Avatar for Anjali",
+      "description": "Unused Avatar 2",
       "imageUrl": "https://images.unsplash.com/photo-1544005313-94ddf0286df2?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHw0fHxwcm9maWxlJTIwcGljfGVufDB8fHx8MTc3MDQyMjAwN3ww&ixlib=rb-4.1.0&q=80&w=1080",
       "imageHint": "woman profile"
     }
