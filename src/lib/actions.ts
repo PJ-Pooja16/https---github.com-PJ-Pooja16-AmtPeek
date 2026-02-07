@@ -33,8 +33,7 @@ export async function createExpenseAction(data: FormData) {
 
   const { description, totalAmount, category, paidById, date, splitType, participants, customSplits } = parsed.data;
 
-  const allParticipantIds = participants.includes(paidById) ? [...participants] : [...participants, paidById];
-  const uniqueParticipantIds = [...new Set(allParticipantIds)];
+  const uniqueParticipantIds = [...new Set(participants)];
 
   let expenseParticipants: { personId: string; share: number }[] = [];
 

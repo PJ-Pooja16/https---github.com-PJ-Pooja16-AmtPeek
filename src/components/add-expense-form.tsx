@@ -23,6 +23,7 @@ import { format } from 'date-fns';
 import { cn } from '@/lib/utils';
 import { allUsers, mainUser, people } from '@/lib/data';
 import { formatCurrency } from '@/lib/utils';
+import { Badge } from './ui/badge';
 
 const formSchema = z.object({
   description: z.string().min(1, 'Description is required.'),
@@ -198,11 +199,16 @@ export function AddExpenseForm() {
           
           <div className="grid md:grid-cols-2 gap-8">
             <div className="grid gap-2">
-              <Label>Participants</Label>
+              <div className="flex items-center gap-2">
+                <Label>Participants</Label>
+                {participants.length > 0 && (
+                  <Badge variant="secondary">{participants.length} selected</Badge>
+                )}
+              </div>
               <div className="grid gap-2">
                 {allUsers.map(p => (
                   <div key={p.id} className="flex items-center space-x-2">
-                    <Checkbox id={`participant-${p.id}`} onCheckedChange={() => handleParticipantChange(p.id)} />
+                    <Checkbox id={`participant-${p.id}`} onCheckedChange={() => handleParticipantChange(p.id)} checked={participants.includes(p.id)} />
                     <label htmlFor={`participant-${p.id}`} className="text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70">
                       {p.name}
                     </label>
