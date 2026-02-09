@@ -1,3 +1,4 @@
+'use client';
 import Link from 'next/link';
 import {
   Card,
@@ -9,40 +10,71 @@ import {
 } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Scale, TrendingUp, TrendingDown } from 'lucide-react';
-import { calculateBalances } from '@/lib/utils';
-import { formatCurrency } from '@/lib/utils';
-import { getExpenses, getAllUsers, getPeople, getMainUser } from '@/lib/data';
-import type { ExpenseCategory } from '@/lib/types';
+import { calculateBalances, formatCurrency } from '@/lib/utils';
+import type { Expense, Person } from '@/lib/types';
 import { ExpenseChart } from '@/components/expense-chart';
 import { RecentExpenses } from '@/components/recent-expenses';
+import { useUser, useCollection, useFirestore } from '@/firebase';
+import { useMemo } from 'react';
+import { collection, query, where } from 'firebase/firestore';
 
 
 export default function Home() {
-  const expenses = getExpenses();
-  const allUsers = getAllUsers();
-  const people = getPeople();
-  const mainUser = getMainUser();
-  const balances = calculateBalances(people, expenses, mainUser);
+  const db = useFirestore();
+  const { user: mainUser } = useUser();
 
-  const totalYouGetBack = balances.reduce((acc, b) => (b.amount > 0 ? acc + b.amount : acc), 0);
-  const totalYouGive = balances.reduce((acc, b) => (b.amount < 0 ? acc + Math.abs(b.amount) : acc), 0);
-  const overallBalance = totalYouGetBack - totalYouGive;
+  const usersRef = useMemo(() => db ? collection(db, 'users') : null, [db]);
+  const { data: usersCollection, loading: usersLoading } = useCollection(usersRef);
 
-  const categoryTotals = expenses.reduce((acc, expense) => {
-    const category = expense.category;
-    const amount = expense.totalAmount;
-    if (!acc[category]) {
-      acc[category] = 0;
+  const expensesQuery = useMemo(() => {
+    if (!db || !mainUser) return null;
+    return query(
+      collection(db, 'expenses'),
+      where('participantIds', 'array-contains', mainUser.uid)
+    );
+  }, [db, mainUser]);
+  const { data: expenses, loading: expensesLoading } = useCollection(expensesQuery);
+  
+  const people = useMemo(() => {
+    if (!usersCollection || !mainUser) return [];
+    return usersCollection.filter(u => u.id !== mainUser.uid) as Person[];
+  }, [usersCollection, mainUser]);
+  
+  const allUsers = usersCollection as Person[];
+
+  const { balances, totalYouGetBack, totalYouGive, overallBalance } = useMemo(() => {
+    if (!people || !expenses || !mainUser) {
+      return { balances: [], totalYouGetBack: 0, totalYouGive: 0, overallBalance: 0 };
     }
-    acc[category] += amount;
-    return acc;
-  }, {} as Record<ExpenseCategory, number>);
+    const balances = calculateBalances(people, expenses as Expense[], mainUser as Person);
+    const totalYouGetBack = balances.reduce((acc, b) => (b.amount > 0 ? acc + b.amount : acc), 0);
+    const totalYouGive = balances.reduce((acc, b) => (b.amount < 0 ? acc + Math.abs(b.amount) : acc), 0);
+    const overallBalance = totalYouGetBack - totalYouGive;
+    return { balances, totalYouGetBack, totalYouGive, overallBalance };
+  }, [people, expenses, mainUser]);
 
-  const chartData = Object.entries(categoryTotals).map(([name, total]) => ({
-    name: name.charAt(0).toUpperCase() + name.slice(1),
-    total,
-  }));
+  const chartData = useMemo(() => {
+    if (!expenses) return [];
+    const categoryTotals = (expenses as Expense[]).reduce((acc, expense) => {
+      const category = expense.category;
+      const amount = expense.totalAmount;
+      if (!acc[category]) {
+        acc[category] = 0;
+      }
+      acc[category] += amount;
+      return acc;
+    }, {} as Record<string, number>);
 
+    return Object.entries(categoryTotals).map(([name, total]) => ({
+      name: name.charAt(0).toUpperCase() + name.slice(1),
+      total,
+    }));
+  }, [expenses]);
+
+
+  if (usersLoading || expensesLoading) {
+    return <div>Loading dashboard...</div>;
+  }
 
   return (
     <div className="grid gap-6">
@@ -85,7 +117,7 @@ export default function Home() {
 
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
         <ExpenseChart data={chartData} />
-        <RecentExpenses expenses={expenses} allUsers={allUsers} />
+        <RecentExpenses expenses={expenses as Expense[]} allUsers={allUsers} />
       </div>
 
       <div>

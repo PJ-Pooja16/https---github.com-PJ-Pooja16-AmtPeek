@@ -1,6 +1,7 @@
 import { clsx, type ClassValue } from "clsx"
 import { twMerge } from "tailwind-merge"
 import type { Balance, Expense, Person } from "./types"
+import type { AppUser } from "@/firebase/auth/use-user"
 
 export function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs))
@@ -13,13 +14,14 @@ export function formatCurrency(amount: number) {
   }).format(amount);
 }
 
-export function calculateBalances(people: Person[], expenses: Expense[], mainUser: Person): Balance[] {
+export function calculateBalances(people: Person[], expenses: Expense[], mainUser: AppUser): Balance[] {
   const balances: Balance[] = people.map(person => {
     let amount = 0;
+    if (!mainUser) return { person, amount };
 
     // Expenses where I paid for them
     expenses
-      .filter(e => e.paidById === mainUser.id)
+      .filter(e => e.paidById === mainUser.uid)
       .forEach(e => {
         const participant = e.participants.find(p => p.personId === person.id);
         if (participant) {
@@ -31,7 +33,7 @@ export function calculateBalances(people: Person[], expenses: Expense[], mainUse
     expenses
       .filter(e => e.paidById === person.id)
       .forEach(e => {
-        const mainUserParticipant = e.participants.find(p => p.personId === mainUser.id);
+        const mainUserParticipant = e.participants.find(p => p.personId === mainUser.uid);
         if (mainUserParticipant) {
           amount -= mainUserParticipant.share;
         }

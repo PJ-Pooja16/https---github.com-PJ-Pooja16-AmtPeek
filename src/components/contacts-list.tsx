@@ -1,12 +1,6 @@
 'use client';
 
-import { useState, useTransition } from 'react';
-import {
-  updatePersonNameAction,
-  addAliasAction,
-  deleteAliasAction,
-  deletePersonAction,
-} from "@/lib/actions";
+import { useState, useTransition, useMemo } from 'react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription, CardFooter } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
@@ -22,58 +16,93 @@ import {
   AlertDialogFooter,
   AlertDialogHeader,
   AlertDialogTitle,
-  AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
 import type { Person, Expense } from "@/lib/types";
 import { calculateBalances, formatCurrency } from '@/lib/utils';
 import Link from 'next/link';
 import { useToast } from '@/hooks/use-toast';
+import { useFirestore, useUser, useCollection } from '@/firebase';
+import { collection, doc, updateDoc, arrayUnion, arrayRemove, deleteDoc, query, where } from 'firebase/firestore';
 
 
-export function ContactsList({ people, expenses, mainUser }: { people: Person[], expenses: Expense[], mainUser: Person }) {
+export function ContactsList() {
+  const db = useFirestore();
+  const { user: mainUser } = useUser();
+  
+  const usersRef = useMemo(() => db ? collection(db, 'users') : null, [db]);
+  const { data: usersCollection, loading: usersLoading } = useCollection(usersRef);
+
+  const expensesQuery = useMemo(() => {
+    if (!db || !mainUser) return null;
+    return query(
+      collection(db, 'expenses'),
+      where('participantIds', 'array-contains', mainUser.uid)
+    );
+  }, [db, mainUser]);
+  const { data: expenses, loading: expensesLoading } = useCollection(expensesQuery);
+  
+  const people = useMemo(() => {
+    if (!usersCollection || !mainUser) return [];
+    return usersCollection.filter(u => u.id !== mainUser.uid) as Person[];
+  }, [usersCollection, mainUser]);
+
+
   const [isPending, startTransition] = useTransition();
   const [newAliases, setNewAliases] = useState<Record<string, string>>({});
   const [editingNameId, setEditingNameId] = useState<string | null>(null);
   const [tempName, setTempName] = useState('');
   const { toast } = useToast();
 
-  const balances = calculateBalances(people, expenses, mainUser);
+  const balances = useMemo(() => {
+    if (!people || !expenses || !mainUser) return [];
+    return calculateBalances(people, expenses as Expense[], mainUser);
+  }, [people, expenses, mainUser]);
 
   const handleAliasInputChange = (personId: string, value: string) => {
     setNewAliases(prev => ({ ...prev, [personId]: value }));
   };
 
   const handleAddAlias = (personId: string) => {
+    if (!db) return;
     const alias = newAliases[personId];
     if (alias && alias.trim()) {
       startTransition(async () => {
-        const result = await addAliasAction(personId, alias.trim());
-        if (result.success) {
-            toast({ title: 'Alias added' });
-            setNewAliases(prev => ({ ...prev, [personId]: '' }));
-        } else {
-            toast({ variant: 'destructive', title: 'Error', description: result.error });
+        try {
+          const personRef = doc(db, 'users', personId);
+          await updateDoc(personRef, { aliases: arrayUnion(alias.trim()) });
+          toast({ title: 'Alias added' });
+          setNewAliases(prev => ({ ...prev, [personId]: '' }));
+        } catch (e) {
+            toast({ variant: 'destructive', title: 'Error', description: 'Could not add alias.' });
         }
       });
     }
   };
 
   const handleDeleteAlias = (personId: string, alias: string) => {
+     if (!db) return;
      startTransition(async () => {
-        await deleteAliasAction(personId, alias);
-        toast({ title: 'Alias removed' });
+        try {
+          const personRef = doc(db, 'users', personId);
+          await updateDoc(personRef, { aliases: arrayRemove(alias) });
+          toast({ title: 'Alias removed' });
+        } catch (e) {
+          toast({ variant: 'destructive', title: 'Error', description: 'Could not remove alias.' });
+        }
      });
   }
 
   const handleRename = (person: Person) => {
+    if (!db) return;
     if (editingNameId === person.id) {
         if (tempName.trim() && tempName.trim() !== person.name) {
             startTransition(async () => {
-                const result = await updatePersonNameAction(person.id, tempName);
-                if (result.success) {
-                    toast({ title: 'Name updated' });
-                } else {
-                    toast({ variant: 'destructive', title: 'Error', description: result.error });
+                try {
+                  const personRef = doc(db, 'users', person.id);
+                  await updateDoc(personRef, { name: tempName.trim() });
+                  toast({ title: 'Name updated' });
+                } catch(e) {
+                    toast({ variant: 'destructive', title: 'Error', description: 'Could not update name.' });
                 }
             });
         }
@@ -86,10 +115,20 @@ export function ContactsList({ people, expenses, mainUser }: { people: Person[],
   }
 
   const handleDeletePerson = (personId: string) => {
+    if (!db) return;
     startTransition(async () => {
-        await deletePersonAction(personId);
-        toast({ title: 'Friend removed' });
+        try {
+          // This is a simplified delete. A real app should handle cascading deletes of expenses.
+          await deleteDoc(doc(db, 'users', personId));
+          toast({ title: 'Friend removed' });
+        } catch (e) {
+          toast({ variant: 'destructive', title: 'Error', description: 'Could not remove friend.' });
+        }
     });
+  }
+
+  if (usersLoading || expensesLoading) {
+    return <div>Loading contacts...</div>;
   }
 
   return (
@@ -132,7 +171,7 @@ export function ContactsList({ people, expenses, mainUser }: { people: Person[],
                             <AlertDialogHeader>
                             <AlertDialogTitle>Are you absolutely sure?</AlertDialogTitle>
                             <AlertDialogDescription>
-                                This will permanently delete {person.name} and all their associated expenses. This action cannot be undone.
+                                This will permanently delete {person.name}. Associated expenses will NOT be deleted but may cause display issues. This action cannot be undone.
                             </AlertDialogDescription>
                             </AlertDialogHeader>
                             <AlertDialogFooter>

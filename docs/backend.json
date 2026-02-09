@@ -1,0 +1,102 @@
+{
+  "entities": {
+    "user": {
+      "title": "User",
+      "description": "A user of the application.",
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string",
+          "description": "The user's display name."
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "description": "The user's email address."
+        },
+        "avatarId": {
+          "type": "string",
+          "description": "ID for the user's avatar image."
+        },
+        "aliases": {
+            "type": "array",
+            "items": {
+                "type": "string"
+            },
+            "description": "A list of aliases for the user."
+        }
+      },
+      "required": ["name", "email", "avatarId"]
+    },
+    "expense": {
+      "title": "Expense",
+      "description": "A shared expense.",
+      "type": "object",
+      "properties": {
+        "description": {
+          "type": "string"
+        },
+        "category": {
+          "type": "string"
+        },
+        "totalAmount": {
+          "type": "number"
+        },
+        "paidById": {
+          "type": "string",
+          "description": "The ID of the user who paid."
+        },
+        "date": {
+            "type": "string",
+            "format": "date-time"
+        },
+        "splitType": {
+            "type": "string",
+            "enum": ["equal", "custom"]
+        },
+        "participants": {
+            "type": "array",
+            "items": {
+                "type": "object",
+                "properties": {
+                    "personId": {
+                        "type": "string"
+                    },
+                    "share": {
+                        "type": "number"
+                    }
+                },
+                "required": ["personId", "share"]
+            }
+        },
+        "participantIds": {
+          "type": "array",
+          "items": { "type": "string" },
+          "description": "An array of user IDs for query purposes."
+        },
+        "ownerId": {
+          "type": "string",
+          "description": "The user who created this expense."
+        }
+      },
+      "required": ["description", "totalAmount", "paidById", "date", "participants", "ownerId", "participantIds"]
+    }
+  },
+  "auth": {
+    "providers": ["google.com"]
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": {
+        "$ref": "#/entities/user"
+      },
+      "description": "Stores user profile information."
+    },
+    "/expenses/{expenseId}": {
+        "schema": {
+            "$ref": "#/entities/expense"
+        },
+        "description": "Stores all expenses."
+    }
+  }
+}

@@ -1,12 +1,13 @@
 'use client';
 
-import { useState, useTransition } from 'react';
+import { useState, useTransition, useMemo } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
-import { createExpenseAction, addPersonAction } from '@/lib/actions';
 import { useToast } from '@/hooks/use-toast';
 import { useRouter } from 'next/navigation';
+import { useFirestore, useUser, useCollection } from '@/firebase';
+import { collection, addDoc, doc, setDoc } from 'firebase/firestore';
 
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle, CardFooter, CardDescription } from '@/components/ui/card';
@@ -19,9 +20,8 @@ import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover
 import { CalendarIcon, UserPlus } from 'lucide-react';
 import { Calendar } from '@/components/ui/calendar';
 import { format } from 'date-fns';
-import { cn } from '@/lib/utils';
+import { cn, formatCurrency } from '@/lib/utils';
 import type { Person } from '@/lib/types';
-import { formatCurrency } from '@/lib/utils';
 import { Badge } from './ui/badge';
 import { Separator } from './ui/separator';
 import {
@@ -44,7 +44,22 @@ const formSchema = z.object({
 
 type FormValues = z.infer<typeof formSchema>;
 
-export function AddExpenseForm({ users }: { users: Person[] }) {
+export function AddExpenseForm() {
+  const { user: mainUser } = useUser();
+  const db = useFirestore();
+  
+  const { data: usersCollection, loading: usersLoading } = useCollection(db ? collection(db, 'users') : null);
+
+  const allUsers = useMemo(() => {
+    if (!usersCollection) return [];
+    // Ensure main user is in the list, sometimes firestore takes time to return the just added user
+    const users = [...usersCollection];
+    if (mainUser && !users.find(u => u.id === mainUser.uid)) {
+      users.unshift({ id: mainUser.uid, name: mainUser.displayName, avatarId: 'avatar-me' });
+    }
+    return users as Person[];
+  }, [usersCollection, mainUser]);
+  
   const [splitType, setSplitType] = useState<'equal' | 'custom'>('equal');
   const [participants, setParticipants] = useState<string[]>([]);
   const [customSplits, setCustomSplits] = useState<Record<string, number>>({});
@@ -61,7 +76,7 @@ export function AddExpenseForm({ users }: { users: Person[] }) {
       description: '',
       totalAmount: 0,
       category: '',
-      paidById: 'me',
+      paidById: mainUser?.uid,
       date: new Date(),
       splitType: 'equal',
       participants: [],
@@ -108,17 +123,23 @@ export function AddExpenseForm({ users }: { users: Person[] }) {
     setCustomSplits(newSplits);
   };
 
-  const handleAddFriend = () => {
-    if (newFriendName.trim()) {
+  const handleAddFriend = async () => {
+    if (newFriendName.trim() && db) {
       startTransition(async () => {
-        const result = await addPersonAction(newFriendName.trim());
-        if (result.success) {
+        try {
+          const newFriendRef = doc(collection(db, 'users'));
+          await setDoc(newFriendRef, { 
+            name: newFriendName.trim(), 
+            avatarId: 'avatar-dan', // give a default avatar
+            aliases: [],
+            email: `${newFriendRef.id}@example.com` // dummy email
+          });
           toast({ title: "Friend added", description: `'${newFriendName}' is now available.` });
           setNewFriendName('');
           setAddFriendDialogOpen(false);
-          router.refresh();
-        } else {
-          toast({ variant: 'destructive', title: 'Error', description: result.error });
+          // No need to router.refresh(), useCollection will update the list
+        } catch (e) {
+          toast({ variant: 'destructive', title: 'Error', description: 'Could not add friend.' });
         }
       });
     }
@@ -128,44 +149,57 @@ export function AddExpenseForm({ users }: { users: Person[] }) {
   const isCustomSplitValid = Math.abs(currentCustomTotal - totalAmount) < 0.01;
 
   const onSubmit = () => {
+    if (!db || !mainUser) return;
     startTransition(async () => {
-      const values = form.getValues();
-      const formData = new FormData();
-      formData.append('description', values.description);
-      formData.append('totalAmount', values.totalAmount.toString());
-      formData.append('category', values.category);
-      formData.append('paidById', values.paidById);
-      formData.append('date', values.date.toISOString());
-      formData.append('splitType', splitType);
-      values.participants.forEach(p => formData.append('participants', p));
-      
-      if(splitType === 'custom') {
-        formData.append('customSplits', JSON.stringify(customSplits));
-      }
+      try {
+        const values = form.getValues();
 
-      const result = await createExpenseAction(formData);
+        const uniqueParticipantIds = [...new Set(values.participants)];
+        let expenseParticipants: { personId: string; share: number }[] = [];
 
-      if (result.success) {
+        if (splitType === 'equal') {
+          const share = totalAmount / uniqueParticipantIds.length;
+          expenseParticipants = uniqueParticipantIds.map(id => ({ personId: id, share }));
+        } else {
+          if (!customSplits) {
+            toast({ variant: 'destructive', title: 'Error', description: 'Custom splits are required.' });
+            return;
+          }
+          const totalCustomSplit = Object.values(customSplits).reduce((sum, amount) => sum + amount, 0);
+          if (Math.abs(totalCustomSplit - totalAmount) > 0.01) {
+            toast({ variant: 'destructive', title: 'Error', description: `Custom splits must sum up to ${totalAmount}. Current sum: ${totalCustomSplit}` });
+            return;
+          }
+          expenseParticipants = Object.entries(customSplits).map(([personId, share]) => ({ personId, share }));
+        }
+        
+        const expenseData = {
+            description: values.description,
+            totalAmount: values.totalAmount,
+            category: values.category,
+            paidById: values.paidById,
+            date: values.date.toISOString(),
+            splitType: splitType,
+            participants: expenseParticipants,
+            participantIds: uniqueParticipantIds,
+            ownerId: mainUser.uid,
+        };
+
+        await addDoc(collection(db, 'expenses'), expenseData);
+
         toast({ title: 'Success', description: 'Expense added successfully.' });
         router.push('/');
-      } else {
-        const error = result.error;
-        let errorMessage = 'An error occurred.';
-        if (error) {
-          if (error.customSplits) {
-            errorMessage = error.customSplits[0];
-          } else {
-            const firstErrorField = Object.keys(error)[0] as keyof typeof error;
-            errorMessage = error[firstErrorField]?.[0] || 'Please check your inputs.';
-          }
-        }
-        toast({ variant: 'destructive', title: 'Error', description: errorMessage });
+      } catch (error) {
+        console.error(error);
+        toast({ variant: 'destructive', title: 'Error', description: 'An unexpected error occurred.' });
       }
     });
   };
 
+  if (usersLoading) return <div>Loading...</div>
+
   return (
-    <form action={onSubmit}>
+    <form onSubmit={form.handleSubmit(onSubmit)}>
       <Card>
         <CardHeader>
           <CardTitle>New Expense Details</CardTitle>
@@ -180,10 +214,10 @@ export function AddExpenseForm({ users }: { users: Person[] }) {
                 } else {
                   form.setValue('paidById', value);
                 }
-              }} value={paidById}>
+              }} defaultValue={mainUser?.uid} value={paidById}>
                   <SelectTrigger><SelectValue placeholder="Who paid?" /></SelectTrigger>
                   <SelectContent>
-                      {users.map(p => <SelectItem key={p.id} value={p.id}>{p.name}</SelectItem>)}
+                      {allUsers.map(p => <SelectItem key={p.id} value={p.id}>{p.name}{p.id === mainUser?.uid ? ' (You)' : ''}</SelectItem>)}
                       <SelectSeparator />
                       <SelectItem value="--add-new--" className="text-primary focus:text-primary">
                         <div className="flex items-center">
@@ -256,11 +290,11 @@ export function AddExpenseForm({ users }: { users: Person[] }) {
                   </Button>
                 </div>
                 <div className="grid gap-2">
-                  {users.map(p => (
+                  {allUsers.map(p => (
                     <div key={p.id} className="flex items-center space-x-2">
                       <Checkbox id={`participant-${p.id}`} onCheckedChange={() => handleParticipantChange(p.id)} checked={participants.includes(p.id)} />
                       <label htmlFor={`participant-${p.id}`} className="text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70">
-                        {p.name}
+                        {p.name}{p.id === mainUser?.uid ? ' (You)' : ''}
                       </label>
                     </div>
                   ))}
@@ -287,7 +321,7 @@ export function AddExpenseForm({ users }: { users: Person[] }) {
                     <Label>Split Details</Label>
                     <div className="grid gap-2">
                     {participants.map(pId => {
-                        const person = users.find(p => p.id === pId);
+                        const person = allUsers.find(p => p.id === pId);
                         if (!person) return null;
                         return (
                         <div key={pId} className="flex items-center justify-between gap-2">

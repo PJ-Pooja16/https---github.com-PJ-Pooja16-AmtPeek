@@ -12,13 +12,15 @@ export type Expense = {
   description: string;
   category: ExpenseCategory;
   totalAmount: number;
-  paidById: string; // 'me' or a person's ID
+  paidById: string; 
   date: string; // ISO date string
   splitType: 'equal' | 'custom';
   participants: {
-    personId: string; // 'me' or a person's ID
+    personId: string;
     share: number;
   }[];
+  participantIds: string[];
+  ownerId: string;
 };
 
 export type Balance = {

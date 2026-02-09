@@ -9,12 +9,14 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
-import type { Person } from '@/lib/types';
 import Link from 'next/link';
 import { PlusCircle, User } from 'lucide-react';
+import { useUser } from '@/firebase';
+import { getAuth, signOut } from 'firebase/auth';
 
-export function AppHeader({ mainUser }: { mainUser: Person }) {
+export function AppHeader() {
   const pathname = usePathname();
+  const { user: mainUser, loading } = useUser();
 
   const getTitle = () => {
     if (pathname === '/') return 'Dashboard';
@@ -23,6 +25,13 @@ export function AppHeader({ mainUser }: { mainUser: Person }) {
     if (pathname.startsWith('/contacts')) return 'Friends';
     return 'AmtPeek';
   };
+
+  const handleLogout = async () => {
+    const auth = getAuth();
+    await signOut(auth);
+    // The useUser hook will handle redirecting to a login page or updating state.
+    // For now, let's just log out.
+  }
   
   return (
     <header className="sticky top-0 z-30 flex h-14 items-center gap-4 border-b bg-background px-4 sm:static sm:h-auto sm:border-0 sm:bg-transparent sm:px-6">
@@ -37,16 +46,16 @@ export function AppHeader({ mainUser }: { mainUser: Person }) {
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
             <Button variant="outline" size="icon" className="overflow-hidden rounded-full">
-              <User className="h-5 w-5" />
+              {loading ? <User className="h-5 w-5 animate-pulse" /> : <User className="h-5 w-5" />}
             </Button>
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end">
-            <DropdownMenuLabel>{mainUser.name}</DropdownMenuLabel>
+            <DropdownMenuLabel>{mainUser?.name || mainUser?.email || 'My Account'}</DropdownMenuLabel>
             <DropdownMenuSeparator />
             <DropdownMenuItem>Settings</DropdownMenuItem>
             <DropdownMenuItem>Support</DropdownMenuItem>
             <DropdownMenuSeparator />
-            <DropdownMenuItem>Logout</DropdownMenuItem>
+            <DropdownMenuItem onClick={handleLogout}>Logout</DropdownMenuItem>
           </DropdownMenuContent>
         </DropdownMenu>
       </div>

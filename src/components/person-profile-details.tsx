@@ -6,29 +6,53 @@ import type { Expense, Person } from "@/lib/types";
 import { formatCurrency } from "@/lib/utils";
 import { format } from 'date-fns';
 import { getCategoryIcon } from "./icons";
+import { useUser, useCollection, useDoc, useFirestore } from "@/firebase";
+import { useMemo } from 'react';
+import { collection, doc, query, where } from "firebase/firestore";
 
-export function PersonProfileDetails({ personId, allUsers, expenses }: { personId: string, allUsers: Person[], expenses: Expense[] }) {
-  const person = allUsers.find(p => p.id === personId);
-  const mainUser = allUsers.find(p => p.id === 'me')!;
+export function PersonProfileDetails({ personId }: { personId: string }) {
+  const db = useFirestore();
+  const { user: mainUser } = useUser();
+  
+  const personRef = useMemo(() => db ? doc(db, 'users', personId) : null, [db, personId]);
+  const { data: person, loading: personLoading } = useDoc(personRef);
+  
+  const allUsersRef = useMemo(() => db ? collection(db, 'users') : null, [db]);
+  const { data: allUsers, loading: allUsersLoading } = useCollection(allUsersRef);
+
+  const expensesQuery = useMemo(() => {
+    if (!db || !mainUser) return null;
+    return query(
+      collection(db, 'expenses'),
+      where('participantIds', 'array-contains', mainUser.uid)
+    );
+  }, [db, mainUser]);
+
+  const { data: userExpenses, loading: expensesLoading } = useCollection(expensesQuery);
+  
+  const relevantExpenses = useMemo(() => {
+      if (!userExpenses) return [];
+      return userExpenses.filter(e => e.participantIds.includes(personId));
+  }, [userExpenses, personId]);
+
+
+  if (personLoading || allUsersLoading || expensesLoading || !mainUser) {
+    return <p>Loading...</p>;
+  }
 
   if (!person) {
     return <p>Person not found.</p>;
   }
   
-  const relevantExpenses = expenses.filter(e => 
-    e.participants.some(p => p.personId === person.id) &&
-    e.participants.some(p => p.personId === mainUser.id)
-  );
-
   let totalPaidByMeForPerson = 0;
   let totalPaidByPersonForMe = 0;
 
-  relevantExpenses.forEach(e => {
-    if (e.paidById === mainUser.id) {
-      const personShare = e.participants.find(p => p.personId === person.id)?.share || 0;
+  relevantExpenses.forEach((e: Expense) => {
+    if (e.paidById === mainUser.uid) {
+      const personShare = e.participants.find(p => p.personId === personId)?.share || 0;
       totalPaidByMeForPerson += personShare;
-    } else if (e.paidById === person.id) {
-      const myShare = e.participants.find(p => p.personId === mainUser.id)?.share || 0;
+    } else if (e.paidById === personId) {
+      const myShare = e.participants.find(p => p.personId === mainUser.uid)?.share || 0;
       totalPaidByPersonForMe += myShare;
     }
   });
@@ -94,10 +118,10 @@ export function PersonProfileDetails({ personId, allUsers, expenses }: { personI
               </TableRow>
             </TableHeader>
             <TableBody>
-              {relevantExpenses.length > 0 ? relevantExpenses.map(expense => {
-                const myShare = expense.participants.find(p => p.personId === mainUser.id)?.share || 0;
-                const personShare = expense.participants.find(p => p.personId === person.id)?.share || 0;
-                const payer = allUsers.find(u => u.id === expense.paidById);
+              {relevantExpenses.length > 0 ? relevantExpenses.map((expense: Expense) => {
+                const myShare = expense.participants.find(p => p.personId === mainUser.uid)?.share || 0;
+                const personShare = expense.participants.find(p => p.personId === personId)?.share || 0;
+                const payer = allUsers.find((u: Person) => u.id === expense.paidById);
                 const CategoryIcon = getCategoryIcon(expense.category);
 
                 return (
